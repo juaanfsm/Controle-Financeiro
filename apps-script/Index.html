@@ -211,6 +211,8 @@ const nomeCat=id=>(P().cats.find(c=>c.id===id)||{nome:'Outros'}).nome;
 function addItens(l){l.forEach(guardaItem);gravar('adicionar',l.map(i=>({...i,catNome:i.tipo==='r'?'':nomeCat(i.cat)})))}
 function mesesDoPerfil(){return Object.values(S.months).filter(m=>m.pid===S.pid).map(m=>m.ym).sort()}
 function rendaDo(ym){const p=P(),h=(p.rendas||[]).filter(r=>r.desde<=ym).sort((a,b)=>a.desde<b.desde?-1:1);return h.length?+h[h.length-1].valor||0:+p.renda||0}
+const ENTRA=t=>t==='r'||t==='c';
+function cheqDo(ym){return itens(ym).filter(i=>i.tipo==='c').slice(-1)[0]}
 function splitDe(v,pr,ps){const res=R(v*(+pr||0)/100),saz=R(v*(+ps||0)/100);return{res,saz,liv:R(v-res-saz)}}
 function compensacao(ym){
   let t=0;const p=P();
@@ -222,16 +224,17 @@ function compensacao(ym){
 }
 function calc(ym){
   const p=P(),L=itens(ym);
-  const ext=L.filter(i=>i.tipo==='r'),sp=i=>i.split||{res:0,saz:0,liv:i.valor};
-  const receitas=R(ext.reduce((a,i)=>a+i.valor,0)),extraLivre=R(ext.reduce((a,i)=>a+(+sp(i).liv||0),0)),extraRes=R(ext.reduce((a,i)=>a+(+sp(i).res||0),0)),extraSaz=R(ext.reduce((a,i)=>a+(+sp(i).saz||0),0));
-  const rendaBase=rendaDo(ym);
-  const desp=L.filter(i=>i.tipo!=='r');
-  const renda=R(rendaBase+receitas);
+  const cheq=L.filter(i=>i.tipo==='c').slice(-1)[0];
+  const rendaBase=rendaDo(ym),recebido=cheq?R(cheq.valor):rendaBase,dif=R(recebido-rendaBase),falta=dif<0?-dif:0;
+  const ext=L.filter(i=>i.tipo==='r'||(i===cheq&&i.split)),sp=i=>i.split||{res:0,saz:0,liv:i.valor};
+  const receitas=R(ext.reduce((a,i)=>a+(i.tipo==='c'?Math.max(0,dif):i.valor),0)),extraLivre=R(ext.reduce((a,i)=>a+(+sp(i).liv||0),0)),extraRes=R(ext.reduce((a,i)=>a+(+sp(i).res||0),0)),extraSaz=R(ext.reduce((a,i)=>a+(+sp(i).saz||0),0));
+  const desp=L.filter(i=>!ENTRA(i.tipo));
+  const renda=R(rendaBase-falta+receitas);
   const fixos=R(p.fixos.reduce((a,f)=>a+(+f.valor||0),0));
   const comp=compensacao(ym);
   const metaBase=R(rendaBase*p.poupPct/100);
   const meta=R(metaBase+comp);
-  const margem=R(Math.max(0,rendaBase+extraLivre-fixos-meta));
+  const margem=R(Math.max(0,rendaBase+extraLivre-falta-fixos-meta));
   const ids=new Set(p.cats.map(c=>c.id));
   const cats=p.cats.map(c=>{const g=R(desp.filter(i=>(ids.has(i.cat)?i.cat:'outros')===c.id).reduce((a,i)=>a+i.valor,0));const lim=R(margem*(+c.pct||0)/100);return{...c,lim,gasto:g,resta:R(lim-g)}});
   const gastoVar=R(desp.reduce((a,i)=>a+i.valor,0));
@@ -240,7 +243,7 @@ function calc(ym){
   const cartao=R(cartaoItens.reduce((a,i)=>a+i.valor,0)+cartaoFixos);
   const emerg=R(desp.filter(i=>i.emerg).reduce((a,i)=>a+i.valor,0));
   const poupado=R(renda-fixos-gastoVar);
-  return{renda,rendaBase,extraLivre,extraRes,extraSaz,receitas,fixos,comp,metaBase,meta,margem,cats,gastoVar,cartao,cartaoItens,cartaoFixos,emerg,poupado,restante:R(margem-gastoVar),desp,L};
+  return{renda,rendaBase,cheq,recebido,dif,falta,extraLivre,extraRes,extraSaz,receitas,fixos,comp,metaBase,meta,margem,cats,gastoVar,cartao,cartaoItens,cartaoFixos,emerg,poupado,restante:R(margem-gastoVar),desp,L};
 }
 function statusMeta(ym){
   const p=P(),f=p.fech[ym],c=calc(ym);
@@ -314,6 +317,8 @@ function vInicio(){
   const p=P(),c=calc(S.ym),dr=diasRestantes(S.ym);
   const alertas=[];
   if(!rendaDo(S.ym))alertas.push(['Comece em <a href="#metas">Metas e contas fixas</a>: informe sua renda e suas contas fixas para o app calcular seus limites.']);
+  if(c.falta>0)alertas.push([`O contracheque veio <b>${brl(c.falta)}</b> menor que o salário base. Para manter a meta de poupança, reduza os gastos livres: o limite do mês já caiu ${c.margem+c.falta>0?Math.round(c.falta/(c.margem+c.falta)*100):100}% em cada categoria.`]);
+  if(!c.cheq&&rendaDo(S.ym)&&S.ym>=ymNow()&&S.ym<=addYM(ymNow(),1))alertas.push([`Quando o contracheque de ${esc(nomeMes(S.ym))} chegar, lance em <a href="#lancamentos">Lançamentos</a> (tipo Contracheque). Até lá, o app usa o salário base.`,'ok']);
   if(c.comp>0)alertas.push([`Este mês inclui <b>${brl(c.comp)}</b> de compensação por poupança abaixo da meta em meses anteriores.`]);
   if(p.teto>0&&c.cartao>p.teto)alertas.push([`O cartão passou do seu teto: <b>${brl(c.cartao)}</b> de ${brl(p.teto)}.`]);
   c.cats.filter(x=>x.gasto>x.lim+0.005&&x.gasto>0).forEach(x=>alertas.push([`<b>${esc(x.nome)}</b> passou do limite em ${brl(x.gasto-x.lim)}.`]));
@@ -324,7 +329,7 @@ function vInicio(){
   ${barra(c.gastoVar,c.margem)}<small>${brl(c.gastoVar)} gastos de ${brl(c.margem)} livres para o mês</small>
   <div><button id="hLan" style="background:#fff;color:#2f5177;border-color:#fff">+ Lançar gasto agora</button></div></div>
   <div class="strips">
-   <div class="strip"><span>Renda do mês</span><span class="v">${brl(c.renda)}</span><small>Salário ${brl(c.rendaBase)}${c.receitas?' + renda extra '+brl(c.receitas):''}</small></div>${c.extraRes+c.extraSaz>0?`<div class="strip"><span>Renda extra guardada</span><span class="v">${brl(c.extraRes+c.extraSaz)}</span><small>Reserva ou dívidas ${brl(c.extraRes)} · gastos sazonais ${brl(c.extraSaz)}${c.extraLivre?' · '+brl(c.extraLivre)+' entraram no limite do mês':''}</small></div>`:''}
+   <div class="strip"><span>Renda do mês</span><span class="v">${brl(c.renda)}</span><small>Salário base ${brl(c.rendaBase)}${c.cheq?' · contracheque '+brl(c.recebido):' · contracheque ainda não lançado'}${c.receitas?' · extra '+brl(c.receitas):''}</small></div>${c.extraRes+c.extraSaz>0?`<div class="strip"><span>Renda extra guardada</span><span class="v">${brl(c.extraRes+c.extraSaz)}</span><small>Para reserva, dívidas ou gastos sazonais${c.extraLivre?' · '+brl(c.extraLivre)+' entraram no limite do mês':''}</small></div>`:''}
    <div class="strip"><span>Contas fixas</span><span class="v">− ${brl(c.fixos)}</span><small>${p.fixos.length} contas cadastradas, descontadas todo mês</small></div>
    <div class="strip ${c.comp?'alert':''}"><span>Meta de poupança</span><span class="v">− ${brl(c.meta)}</span><small>${p.poupPct}% da renda${c.comp?' + '+brl(c.comp)+' de compensação':''}</small></div>
    <div class="strip"><span>Livre para gastos do mês</span><span class="v">${brl(c.margem)}</span><small>Dividido entre as categorias abaixo</small></div>
@@ -347,7 +352,7 @@ function vLanc(){
   const catNome=id=>(p.cats.find(x=>x.id===id)||{nome:'Outros'}).nome;
   $('#main').innerHTML=`<div class="grid2" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr))">
   <section class="card"><h2>Novo lançamento</h2><form id="fL">
-  <div class="fgrid"><label>Tipo<select id="lTipo"><option value="d">Gasto</option><option value="r">Renda extra (férias, 13º, bônus)</option></select></label>
+  <div class="fgrid"><label>Tipo<select id="lTipo"><option value="d">Gasto</option><option value="c">Contracheque do mês</option><option value="r">Outra renda extra (bônus, indenização, freela)</option></select></label>
   <label>Data<input type="date" id="lData" required></label>
   <label>Valor (R$)<input id="lValor" inputmode="decimal" placeholder="0,00" required></label></div>
   <label style="margin-bottom:12px">Descrição<input id="lDesc" maxlength="80" placeholder="Ex.: mercado, cinema, uber" required></label>
@@ -355,59 +360,67 @@ function vLanc(){
   <label>Como pagou<select id="lForma">${Object.entries(FORMAS).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select></label></div>
   <div class="fgrid" id="lCC"><label>Parcelas<select id="lParc">${Array.from({length:24},(_,i)=>`<option value="${i+1}">${i?i+1+'x':'À vista'}</option>`).join('')}</select></label>
   <label>Por que no cartão?<select id="lMot">${Object.entries(MOT_CC).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select></label></div>
-  <div id="lExtra"><p class="small muted" style="margin:0 0 6px">Renda extra não aumenta seu limite de gastos, a não ser a parte “livre”. Como dividir:</p>
-  <div class="fgrid"><label>Reserva ou dívidas (%)<input type="number" id="lRes" min="0" max="100" value="50"></label><label>Gastos sazonais (%)<input type="number" id="lSaz" min="0" max="100" value="30"></label><label>Livre para gastar (%)<input type="number" id="lLiv" min="0" max="100" value="20"></label></div></div>
+  <div id="lExtra"><p class="small muted" style="margin:0 0 6px" id="lExtraTxt"></p>
+  <div class="fgrid"><label>Guardar do extra (%)<input type="number" id="lGuard" min="0" max="100" value="80"></label></div></div>
   <label class="chk" id="lEmW"><input type="checkbox" id="lEmerg"> Foi uma emergência ou imprevisto</label>
   <p class="small muted" id="lDica"></p>
   <button>Adicionar</button></form></section>
   <section class="card"><h2>${esc(nomeMes(S.ym))}</h2>
   <div class="kpis" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,130px),1fr))"><div class="kpi" style="background:var(--track)"><small>Gastos</small><b>${brl(c.gastoVar)}</b></div><div class="kpi" style="background:var(--track)"><small>Receitas extras</small><b>${brl(c.receitas)}</b></div><div class="kpi" style="background:var(--track)"><small>No cartão</small><b>${brl(c.cartao)}</b></div></div>
   ${L.length?`<table class="lst stack"><thead><tr><th>Data</th><th>Descrição</th><th class="r">Valor</th><th></th></tr></thead><tbody>
-  ${L.map(i=>`<tr><td>${dataBR(i.data)}</td><td><span class="desc">${esc(i.desc)}</span>${i.emerg?'<span class="tag red">emergência</span>':''}<small>${i.tipo==='r'?(i.split?`Renda extra · reserva ${brl(i.split.res)} · sazonais ${brl(i.split.saz)} · livre ${brl(i.split.liv)}`:'Renda extra'):esc(catNome(i.cat))+' · '+FORMAS[i.forma]+(i.forma==='cc'&&i.motcc?' · '+esc(MOT_CC[i.motcc]||''):'')}</small></td><td class="r ${i.tipo==='r'?'':''}">${i.tipo==='r'?'+ ':''}${brl(i.valor)}</td><td class="r"><button class="link" data-del="${esc(i.id)}">${i.parc?'Excluir parcelas':'Excluir'}</button></td></tr>`).join('')}
+  ${L.map(i=>`<tr><td>${dataBR(i.data)}</td><td><span class="desc">${esc(i.desc)}</span>${i.emerg?'<span class="tag red">emergência</span>':''}<small>${i.tipo==='c'?(i.split?`Contracheque · extra ${brl(i.split.res+i.split.saz+i.split.liv)}: guardar ${brl(i.split.res+i.split.saz)}, livre ${brl(i.split.liv)}`:(i.valor<rendaDo(i.data.slice(0,7))?`Contracheque · ${brl(rendaDo(i.data.slice(0,7))-i.valor)} abaixo da base`:'Contracheque')):i.tipo==='r'?(i.split?`Renda extra · guardar ${brl(i.split.res+i.split.saz)} · livre ${brl(i.split.liv)}`:'Renda extra'):esc(catNome(i.cat))+' · '+FORMAS[i.forma]+(i.forma==='cc'&&i.motcc?' · '+esc(MOT_CC[i.motcc]||''):'')}</small></td><td class="r">${ENTRA(i.tipo)?'+ ':''}${brl(i.valor)}</td><td class="r"><button class="link" data-del="${esc(i.id)}">${i.parc?'Excluir parcelas':'Excluir'}</button></td></tr>`).join('')}
   </tbody></table>`:'<p class="muted">Nenhum lançamento neste mês ainda.</p>'}
   <h3 style="margin-top:18px">Contas fixas (entram sozinhas todo mês)</h3>
   ${p.fixos.length?`<table class="stack"><thead><tr><th>Conta</th><th class="r">Valor</th></tr></thead><tbody>${p.fixos.map(f=>`<tr><td>${esc(f.nome)}${f.cartao?'<span class="tag">no cartão</span>':''}</td><td class="r">${brl(f.valor)}</td></tr>`).join('')}</tbody></table>`:'<p class="muted small">Nenhuma cadastrada.</p>'}
   <p class="small"><a href="#metas">Editar contas fixas</a></p></section></div>`;
-  const F={res:$('#lRes'),saz:$('#lSaz'),liv:$('#lLiv'),tipo:$('#lTipo'),data:$('#lData'),valor:$('#lValor'),desc:$('#lDesc'),cat:$('#lCat'),forma:$('#lForma'),parc:$('#lParc'),mot:$('#lMot'),emerg:$('#lEmerg')};
+  const F={guard:$('#lGuard'),tipo:$('#lTipo'),data:$('#lData'),valor:$('#lValor'),desc:$('#lDesc'),cat:$('#lCat'),forma:$('#lForma'),parc:$('#lParc'),mot:$('#lMot'),emerg:$('#lEmerg')};
   F.data.value=dft.data||dataPad;
-  for(const k of['tipo','valor','desc','cat','forma','parc','mot','res','saz','liv'])if(dft[k]!=null&&dft[k]!=='')F[k].value=dft[k];
+  for(const k of['tipo','valor','desc','cat','forma','parc','mot','guard'])if(dft[k]!=null&&dft[k]!=='')F[k].value=dft[k];
   F.emerg.checked=!!dft.emerg;
   const sync=()=>{
-    const r=F.tipo.value==='r',cc=F.forma.value==='cc';
+    const r=ENTRA(F.tipo.value),ch=F.tipo.value==='c',cc=F.forma.value==='cc';
+    if(ch&&!F.desc.value)F.desc.value='Salário';
     $('#lDesp').classList.toggle('hide',r);$('#lExtra').classList.toggle('hide',!r);$('#lCC').classList.toggle('hide',r||!cc);$('#lEmW').classList.toggle('hide',r);
     const v=num(F.valor.value),n=+F.parc.value;
     let dica='';
-    if(r&&v){const t=(+F.res.value||0)+(+F.saz.value||0)+(+F.liv.value||0),x=splitDe(v,F.res.value,F.saz.value);dica=t!==100?`A divisão soma ${t}%. Ajuste para 100%.`:`Reserva ou dívidas ${brl(x.res)}, gastos sazonais ${brl(x.saz)}, livre para gastar ${brl(x.liv)}.`}
+    const g=Math.min(100,Math.max(0,+F.guard.value||0)),ymL=F.data.value.slice(0,7)||S.ym,base=rendaDo(ymL),ext=ch?R(v-base):v;
+    $('#lExtraTxt').textContent=ch?`Informe o valor líquido e a data em que o dinheiro cai. O mês do orçamento é o da data. Salário base de ${nomeMes(ymL)}: ${brl(base)}.`:'Renda extra não aumenta seu limite de gastos, a não ser a parte livre.';
+    F.guard.closest('.fgrid').classList.toggle('hide',ch&&ext<=0);
+    if(ch&&v&&ext<0)dica=`Esse contracheque é ${brl(-ext)} menor que o salário base. O limite de gastos de ${nomeMes(ymL)} vai cair nesse valor. Para manter a meta de poupança, reduza os gastos livres.`;
+    else if(ch&&v&&ext===0)dica='Igual ao salário base. Nada muda no orçamento.';
+    else if(r&&v){const x=splitDe(ext,g,0);dica=`${ch?'Extra além do salário base: '+brl(ext)+'. ':''}Recomendado guardar uma parte alta: guardar ${brl(x.res)} (reserva, dívidas, gastos sazonais) e deixar ${brl(x.liv)} livre para gastar.`}
     else if(!r&&cc&&n>1&&v)dica=`${n} parcelas de ${brl(v/n)}, uma em cada mês a partir de ${nomeMes(F.data.value.slice(0,7)||S.ym)}.`;
     else if(!r&&v){const cat=calc(F.data.value.slice(0,7)||S.ym).cats.find(x=>x.id===F.cat.value);if(cat)dica=`${cat.nome}: depois deste gasto restariam ${brl(cat.resta-v)}.`}
     if(!r&&cc&&EVITAVEL[F.mot.value])dica+=' Dica: dá para pagar no Pix ou débito e evitar o cartão?';
     $('#lDica').textContent=dica;
-    S.hot.draft={res:F.res.value,saz:F.saz.value,liv:F.liv.value,tipo:F.tipo.value,data:F.data.value,valor:F.valor.value,desc:F.desc.value,cat:F.cat.value,forma:F.forma.value,parc:F.parc.value,mot:F.mot.value,emerg:F.emerg.checked};
+    S.hot.draft={guard:F.guard.value,tipo:F.tipo.value,data:F.data.value,valor:F.valor.value,desc:F.desc.value,cat:F.cat.value,forma:F.forma.value,parc:F.parc.value,mot:F.mot.value,emerg:F.emerg.checked};
   };
   Object.values(F).forEach(el=>{el.addEventListener('input',sync);el.addEventListener('change',sync)});sync();
+  let confirmaCheq=false;
   $('#fL').onsubmit=e=>{
     e.preventDefault();const v=num(F.valor.value),data=F.data.value;
     if(!v||!data||!F.desc.value.trim()){toast('Preencha data, valor e descrição.');return}
-    if(F.tipo.value==='r'&&(+F.res.value||0)+(+F.saz.value||0)+(+F.liv.value||0)!==100){toast('A divisão da renda extra precisa somar 100%.');return}
-    lancar({pr:F.res.value,ps:F.saz.value,tipo:F.tipo.value,data,valor:v,desc:F.desc.value,cat:F.cat.value,forma:F.forma.value,parc:+F.parc.value,mot:F.mot.value,emerg:F.emerg.checked});
+    if(F.tipo.value==='c'&&cheqDo(data.slice(0,7))&&!confirmaCheq){confirmaCheq=true;toast('Já existe um contracheque em '+nomeMes(data.slice(0,7))+'. Toque em Adicionar de novo para substituir.');return}
+    lancar({pr:F.guard.value,ps:0,tipo:F.tipo.value,data,valor:v,desc:F.desc.value,cat:F.cat.value,forma:F.forma.value,parc:+F.parc.value,mot:F.mot.value,emerg:F.emerg.checked});
     S.hot.draft={data:F.data.value,forma:F.forma.value,cat:F.cat.value};
     render();setTimeout(()=>$('#lValor')&&$('#lValor').focus(),0);
   };
   document.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>excluir(b.dataset.del));
 }
 function lancar(o){
-  const r=o.tipo==='r',cc=!r&&o.forma==='cc',n=cc?Math.max(1,+o.parc||1):1,ym0=o.data.slice(0,7),g=novoId(),v=R(o.valor);
+  const r=ENTRA(o.tipo),cc=!r&&o.forma==='cc',n=cc?Math.max(1,+o.parc||1):1,ym0=o.data.slice(0,7),g=novoId(),v=R(o.valor);
+  if(o.tipo==='c'){const old=itens(ym0).filter(i=>i.tipo==='c');if(old.length)removeItens(old.map(i=>i.id))}
   let soma=0;const novos=[];
   for(let i=0;i<n;i++){
     const ym=addYM(ym0,i),vi=i===n-1?R(v-soma):R(Math.floor(v/n*100)/100);soma=R(soma+vi);
     const dia=Math.min(+o.data.slice(8,10),diasNoMes(ym));
-    const it={id:novoId(),tipo:r?'r':'d',data:ym+'-'+pad(dia),desc:o.desc.trim()+(n>1?` (${i+1}/${n})`:''),valor:vi,cat:r?'':o.cat,forma:r?'pix':o.forma};
-    if(r)it.split=splitDe(vi,o.pr??50,o.ps??30);if(cc)it.motcc=o.mot||'comod';if(!r&&o.emerg)it.emerg=true;if(n>1)it.parc={g,i:i+1,n};
+    const it={id:novoId(),tipo:r?o.tipo:'d',data:ym+'-'+pad(dia),desc:o.desc.trim()+(n>1?` (${i+1}/${n})`:''),valor:vi,cat:r?'':o.cat,forma:r?'pix':o.forma};
+    if(o.tipo==='r')it.split=splitDe(vi,o.pr??80,o.ps??0);if(o.tipo==='c'){const x=R(vi-rendaDo(ym0));if(x>0)it.split=splitDe(x,o.pr??80,0)}if(cc)it.motcc=o.mot||'comod';if(!r&&o.emerg)it.emerg=true;if(n>1)it.parc={g,i:i+1,n};
     novos.push(it);
   }
   addItens(novos);
   S.ym=ym0;
-  toast(n>1?`Compra lançada em ${n} parcelas.`:r?'Renda extra adicionada.':'Gasto adicionado.');
+  toast(n>1?`Compra lançada em ${n} parcelas.`:o.tipo==='c'?'Contracheque lançado em '+nomeMes(ym0)+'.':r?'Renda extra adicionada.':'Gasto adicionado.');
 }
 /* ---------- lançamento rápido ---------- */
 function abrirRapido(){
@@ -422,7 +435,7 @@ function abrirRapido(){
     ${chips('rt',[['d','Gasto'],['r','Renda extra']],Q.tipo)}
     <label>Valor (R$)<input id="rValor" inputmode="decimal" placeholder="0,00" style="font:700 30px 'Inter Tight',sans-serif;min-height:60px" value="${esc(Q.valor)}"></label>
     <label>O que foi?<input id="rDesc" maxlength="80" placeholder="${r?'Ex.: férias, 13º, bônus':'Ex.: mercado, lanche, uber'}" value="${esc(Q.desc)}"></label>
-    ${r?`<div class="fgrid" style="margin:0"><label>Reserva ou dívidas %<input type="number" id="rRes" min="0" max="100" value="${Q.pr??50}"></label><label>Gastos sazonais %<input type="number" id="rSaz" min="0" max="100" value="${Q.ps??30}"></label><label>Livre %<input type="number" id="rLiv" min="0" max="100" value="${Q.pl??20}"></label></div><p class="small muted" style="margin:0">Só a parte livre aumenta seu limite de gastos do mês.</p>`:`<div><label>Categoria</label>${chips('rc',p.cats.map(c=>[c.id,c.nome]),Q.cat)}</div>
+    ${r?`<div class="fgrid" style="margin:0"><label>Guardar do extra (%)<input type="number" id="rGuard" min="0" max="100" value="${Q.pr??80}"></label></div><p class="small muted" style="margin:0">Recomendado guardar uma parte alta. Só a parte livre aumenta seu limite de gastos. O contracheque do mês é lançado em Lançamentos.</p>`:`<div><label>Categoria</label>${chips('rc',p.cats.map(c=>[c.id,c.nome]),Q.cat)}</div>
     <div><label>Como pagou</label>${chips('rf',Object.entries(FORMAS),Q.forma)}</div>
     ${cc?`<div class="fgrid" style="margin:0"><label>Parcelas<select id="rParc">${Array.from({length:24},(_,i)=>`<option value="${i+1}" ${+Q.parc===i+1?'selected':''}>${i?i+1+'x':'À vista'}</option>`).join('')}</select></label>
     <label>Por que no cartão?<select id="rMot">${Object.entries(MOT_CC).map(([k,v])=>`<option value="${k}" ${Q.mot===k?'selected':''}>${v}</option>`).join('')}</select></label></div>`:''}
@@ -437,12 +450,11 @@ function abrirRapido(){
     if($('#rParc'))$('#rParc').onchange=e=>{Q.parc=+e.target.value};
     if($('#rMot'))$('#rMot').onchange=e=>{Q.mot=e.target.value;draw()};
     if($('#rEm'))$('#rEm').onchange=e=>{Q.emerg=e.target.checked};
-    if($('#rRes')){$('#rRes').oninput=e=>{Q.pr=+e.target.value};$('#rSaz').oninput=e=>{Q.ps=+e.target.value};$('#rLiv').oninput=e=>{Q.pl=+e.target.value}}
+    if($('#rGuard'))$('#rGuard').oninput=e=>{Q.pr=+e.target.value};
     $('#rX').onclick=fecharRapido;
     $('#rOk').onclick=()=>{
       const v=num(Q.valor);if(!v){$('#rValor').focus();$('#rDica').textContent='Informe o valor.';return}
-      if(Q.tipo==='r'&&(Q.pr??50)+(Q.ps??30)+(Q.pl??20)!==100){$('#rDica').textContent='A divisão precisa somar 100%.';return}
-      lancar({pr:Q.pr??50,ps:Q.ps??30,tipo:Q.tipo,data:hoje(),valor:v,desc:Q.desc.trim()||(Q.tipo==='r'?'Renda extra':(p.cats.find(c=>c.id===Q.cat)||{nome:'Gasto'}).nome),cat:Q.cat,forma:Q.forma,parc:Q.parc,mot:Q.mot,emerg:Q.emerg});
+      lancar({pr:Q.pr??80,ps:0,tipo:Q.tipo,data:hoje(),valor:v,desc:Q.desc.trim()||(Q.tipo==='r'?'Renda extra':(p.cats.find(c=>c.id===Q.cat)||{nome:'Gasto'}).nome),cat:Q.cat,forma:Q.forma,parc:Q.parc,mot:Q.mot,emerg:Q.emerg});
       S.hot.rap={tipo:'d',valor:'',desc:'',cat:Q.cat,forma:Q.forma,parc:1,mot:Q.mot,emerg:false};
       fecharRapido();render();
     };
@@ -451,6 +463,7 @@ function abrirRapido(){
 }
 function fecharRapido(){$('#rapido').classList.add('hide');const f=$('#fab');if(f)f.focus()}
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#rapido').classList.contains('hide'))fecharRapido()});
+function removeItens(ids){const set=new Set(ids),fora=[];for(const m of Object.values(S.months)){if(m.pid!==S.pid)continue;const fica=m.itens.filter(i=>!set.has(i.id));if(fica.length!==m.itens.length){m.itens.filter(i=>set.has(i.id)).forEach(i=>fora.push([m.ym,i]));m.itens=fica}}if(fora.length)gravar('excluir',fora.map(x=>x[1].id));return fora}
 function excluir(id){
   const it=itens(S.ym).find(i=>i.id===id);if(!it)return;
   const removidos=[];
@@ -569,8 +582,8 @@ function vMetas(){
   const D=S.metasDraft&&S.metasDraft.id===p.id?S.metasDraft:(S.metasDraft=JSON.parse(JSON.stringify({id:p.id,nome:p.nome,renda:rendaDo(S.ym),desde:S.ym,rendas:p.rendas||[],poupPct:p.poupPct,reserva:p.reserva,teto:p.teto,cats:p.cats,fixos:p.fixos})));
   $('#main').innerHTML=`<h1 style="font-size:32px">Metas e contas fixas</h1><p class="muted">Tudo aqui é reaproveitado todo mês. Se a renda mudar, informe a partir de quando: os meses anteriores continuam com o valor antigo. Salve no fim da página.</p>
   <div class="grid2"><section class="card"><h2>Sua renda e poupança</h2>
-  <div class="fgrid"><label>Seu nome<input id="mNome" maxlength="40"></label><label>Renda mensal líquida (R$)<input id="mRenda" inputmode="decimal" placeholder="0,00"></label></div>
-  <div class="fgrid"><label>Essa renda vale a partir de<input id="mDesde" type="month"></label></div><div id="mHist" class="small" style="margin:-4px 0 12px"></div>
+  <div class="fgrid"><label>Seu nome<input id="mNome" maxlength="40"></label><label>Salário base líquido (R$)<input id="mRenda" inputmode="decimal" placeholder="0,00"></label></div>
+  <div class="fgrid"><label>Essa renda vale a partir de<input id="mDesde" type="month"></label></div><p class="small muted" style="margin:-4px 0 8px">É o valor do contrato. Todo o orçamento é calculado sobre ele. O contracheque de cada mês é lançado à parte.</p><div id="mHist" class="small" style="margin:0 0 12px"></div><div id="mLog" class="small" style="margin:0 0 12px"></div>
   <div class="fgrid"><label>Meta de poupança (% da renda)<input id="mPoup" type="number" min="0" max="90" step="1"></label><label>Teto mensal do cartão (R$)<input id="mTeto" inputmode="decimal" placeholder="0,00"></label></div>
   <div class="fgrid"><label>Reserva que você já tem (R$)<input id="mRes" inputmode="decimal" placeholder="0,00"></label></div>
   <p class="small" id="mSug"></p></section>
@@ -614,6 +627,7 @@ function vMetas(){
   };
   ['#mNome','#mRenda','#mPoup','#mTeto','#mRes','#mDesde'].forEach(id=>$(id).oninput=prev);
   const hist=()=>{const h=D.rendas.slice().sort((a,b)=>a.desde<b.desde?-1:1);$('#mHist').innerHTML=h.length?'Histórico da renda: '+h.map((r,i)=>`${r.desde==='0000-00'?'desde o início':'a partir de '+esc(nomeMes(r.desde))}: <b>${brl(r.valor)}</b>${r.desde==='0000-00'?'':` <button class="link" data-rh="${esc(r.desde)}">remover</button>`}`).join(' · '):'';document.querySelectorAll('[data-rh]').forEach(b=>b.onclick=()=>{D.rendas=D.rendas.filter(r=>r.desde!==b.dataset.rh);hist()})};hist();
+  const lg=(p.baseLog||[]).slice().reverse();$('#mLog').innerHTML=lg.length?'<details><summary>Registro de alterações do salário base ('+lg.length+')</summary><ul style="margin:6px 0 0;padding-left:18px">'+lg.map(x=>`<li>${esc(new Date(x.em).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}))}: ${x.antes!=null?brl(x.antes)+' → '+brl(x.depois)+' a partir de '+esc(nomeMes(x.desde)):'histórico alterado'}${x.motivo?' · '+esc(x.motivo):''}</li>`).join('')+'</ul></details>':'';
   $('#addFix').onclick=()=>{D.fixos.push({id:novoId(),nome:'',valor:0});desenhaTabelas();prev();document.querySelector(`[data-fn="${D.fixos.length-1}"]`).focus()};
   $('#addCat').onclick=()=>{D.cats.splice(D.cats.length-1,0,{id:novoId(),nome:'Nova categoria',pct:0});desenhaTabelas();prev()};
   desenhaTabelas();prev();
@@ -621,9 +635,21 @@ function vMetas(){
     ler();const soma=D.cats.reduce((a,c)=>a+(+c.pct||0),0);
     if(soma!==100){$('#mMsg').textContent='A divisão das categorias precisa somar 100%.';return}
     D.fixos=D.fixos.filter(f=>f.nome.trim()||f.valor);D.cats.forEach(c=>c.nome=c.nome.trim()||'Sem nome');
+    p.rendas=p.rendas||[];
+    const antes=rendaDo(D.desde),muda=Math.abs(D.renda-antes)>0.004&&(p.rendas.length||+p.renda),removeu=D.rendas.length!==(p.rendas||[]).length;
+    if((muda||removeu)&&!D.ok){
+      const afet=Object.keys(p.fech).filter(m=>m>=D.desde).sort();
+      $('#mMsg').innerHTML=`<span style="display:block;background:var(--redSoft);border-radius:8px;padding:12px;color:var(--ink)"><b>Confirmar alteração do salário base</b><br>${muda?`De ${brl(antes)} para ${brl(D.renda)} a partir de ${esc(nomeMes(D.desde))}. Os meses anteriores não mudam.`:'Você removeu uma mudança do histórico de salário.'}${afet.length?`<br>Meses já fechados a partir dessa data (${afet.map(m=>esc(nomeMes(m,1))).join(', ')}) não serão recalculados. Reabra esses meses se quiser refazer os cálculos.`:''}
+      <label style="margin-top:8px">Motivo<input id="mMotivo" maxlength="80" placeholder="Ex.: progressão, reajuste, novo emprego"></label>
+      <span style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"><button type="button" id="mConf">Confirmar alteração</button><button type="button" class="ghost" id="mCanc">Cancelar</button></span></span>`;
+      $('#mConf').onclick=()=>{D.ok=true;D.motivo=$('#mMotivo').value.trim();$('#mSalvar').click()};
+      $('#mCanc').onclick=()=>{$('#mMsg').textContent=''};
+      $('#mMotivo').focus();return;
+    }
+    if(muda||removeu){p.baseLog=p.baseLog||[];p.baseLog.push({em:new Date().toISOString(),antes:muda?antes:null,depois:muda?D.renda:null,desde:D.desde,motivo:D.motivo||(muda?'':'remoção do histórico')})}
     p.rendas=D.rendas;
     if(!p.rendas.length&&!(+p.renda))p.renda=D.renda;
-    else if(Math.abs(D.renda-rendaDo(D.desde))>0.004){
+    else if(muda){
       if(!p.rendas.length)p.rendas.push({desde:'0000-00',valor:+p.renda||0});
       p.rendas=p.rendas.filter(r=>r.desde!==D.desde);p.rendas.push({desde:D.desde,valor:D.renda});p.rendas.sort((a,b)=>a.desde<b.desde?-1:1);
     }
