@@ -61,7 +61,7 @@ const ICONE = 'https://raw.githubusercontent.com/juaanfsm/Controle-Financeiro/ma
 
 function doGet() {
   return HtmlService.createHtmlOutputFromFile('Index')
-    .setTitle('Meu controle financeiro')
+    .setTitle('Controle financeiro')
     .setFaviconUrl(ICONE)
     .addMetaTag('viewport', 'width=device-width, initial-scale=1');
 }
@@ -73,7 +73,7 @@ function onOpen() {
 }
 function abrirNaPlanilha() {
   const html = HtmlService.createHtmlOutputFromFile('Index').setWidth(1200).setHeight(800);
-  SpreadsheetApp.getUi().showModalDialog(html, 'Meu controle financeiro');
+  SpreadsheetApp.getUi().showModalDialog(html, 'Controle financeiro');
 }
 function preparar() {
   Object.keys(ABAS).forEach(aba);
