@@ -9,13 +9,15 @@ const ABAS = {
   cats: 'Categorias',
   fixos: 'Contas fixas',
   lanc: 'Lançamentos',
-  fech: 'Fechamentos'
+  fech: 'Fechamentos',
+  renda: 'Renda'
 };
 const CAB = {
   config: ['Campo', 'Valor'],
   cats: ['ID', 'Categoria', '% da margem livre'],
   fixos: ['ID', 'Conta', 'Valor', 'No cartão'],
-  lanc: ['ID', 'Data', 'Tipo', 'Descrição', 'Valor', 'Categoria', 'Pagamento', 'Parcela', 'Grupo', 'Motivo do cartão', 'Emergência'],
+  lanc: ['ID', 'Data', 'Tipo', 'Descrição', 'Valor', 'Categoria', 'Pagamento', 'Parcela', 'Grupo', 'Motivo do cartão', 'Emergência', 'Para reserva', 'Para sazonais', 'Livre para gastar'],
+  renda: ['A partir de (mês)', 'Renda líquida'],
   fech: ['Mês', 'Meta', 'Poupado', 'Faltou', 'Decisão', 'Meses de compensação', 'Motivos', 'Fechado em', 'Dados do app']
 };
 const FORMAS = { pix: 'Pix ou débito', din: 'Dinheiro', cc: 'Cartão de crédito' };
@@ -67,6 +69,7 @@ function aba(k) {
     sh.getRange(1, 1, 1, CAB[k].length).setValues([CAB[k]]).setFontWeight('bold').setBackground('#0d0f11').setFontColor('#ffffff');
     sh.setFrozenRows(1);
     if (k === 'lanc') {
+      sh.getRange('L:N').setNumberFormat('R$ #,##0.00');
       sh.getRange('B:B').setNumberFormat('dd/MM/yyyy');
       sh.getRange('E:E').setNumberFormat('R$ #,##0.00');
       sh.getRange('H:H').setNumberFormat('@');
@@ -76,6 +79,11 @@ function aba(k) {
     if (k === 'cats') sh.hideColumns(1);
     if (k === 'fixos') sh.hideColumns(1);
     if (k === 'fech') { sh.getRange('A:A').setNumberFormat('@'); sh.getRange('B:D').setNumberFormat('R$ #,##0.00'); sh.hideColumns(9); }
+    if (k === 'renda') { sh.getRange('A:A').setNumberFormat('@'); sh.getRange('B:B').setNumberFormat('R$ #,##0.00'); }
+  } else if (sh.getLastColumn() < CAB[k].length) {
+    // planilha criada por uma versão anterior: acrescenta as colunas novas
+    sh.getRange(1, 1, 1, CAB[k].length).setValues([CAB[k]]).setFontWeight('bold').setBackground('#0d0f11').setFontColor('#ffffff');
+    if (k === 'lanc') sh.getRange('L:N').setNumberFormat('R$ #,##0.00');
   }
   return sh;
 }
@@ -112,6 +120,7 @@ function carregar() {
     itens.push({
       id: String(r[0]), data: iso(r[1]), tipo: /^r/i.test(String(r[2])) ? 'r' : 'd', desc: String(r[3] || ''), valor: Math.abs(numero(r[4])),
       catNome: String(r[5] || ''), forma: FI[r[6]] || 'pix', motcc: MI[r[9]] || undefined, emerg: sim(r[10]),
+      split: /^r/i.test(String(r[2])) && (r[11] !== '' || r[12] !== '' || r[13] !== '') ? { res: numero(r[11]), saz: numero(r[12]), liv: numero(r[13]) } : undefined,
       parc: parc && r[8] ? { g: String(r[8]), i: +parc[1], n: +parc[2] } : undefined
     });
   });
@@ -119,7 +128,8 @@ function carregar() {
   return {
     perfil: {
       id: 'eu', nome: String(cfg[CFG.nome] || ''), renda: numero(cfg[CFG.renda]), poupPct: cfg[CFG.poupPct] === undefined || cfg[CFG.poupPct] === '' ? 10 : numero(cfg[CFG.poupPct]),
-      reserva: numero(cfg[CFG.reserva]), teto: numero(cfg[CFG.teto]), criado: iso(cfg[CFG.criado]), cats, fixos, fech
+      reserva: numero(cfg[CFG.reserva]), teto: numero(cfg[CFG.teto]), criado: iso(cfg[CFG.criado]), cats, fixos, fech,
+      rendas: linhas('renda').filter(r => r[0] !== '' && r[1] !== '').map(r => ({ desde: /^in/i.test(String(r[0])) ? '0000-00' : mesDe(r[0]), valor: numero(r[1]) })).filter(r => /^\d{4}-\d{2}$/.test(r.desde))
     },
     itens: itens.filter(i => /^\d{4}-\d{2}-\d{2}$/.test(i.data)),
     url: ss().getUrl()
@@ -142,6 +152,7 @@ function salvarPerfil(p) {
       if (n > 0) { const col = sh.getRange(2, 6, n, 1); col.setValues(col.getValues().map(([v]) => [troca[v] || v])); }
     }
     reescrever('cats', p.cats.map(c => [c.id, c.nome, c.pct]));
+    reescrever('renda', (p.rendas || []).map(r => [r.desde === '0000-00' ? 'Início' : r.desde, r.valor]));
     reescrever('fixos', p.fixos.map(f => [f.id, f.nome, f.valor, f.cartao ? 'Sim' : 'Não']));
     const cats = Object.fromEntries(p.cats.map(c => [c.id, c.nome]));
     reescrever('fech', Object.keys(p.fech || {}).sort().map(m => {
@@ -158,9 +169,10 @@ function adicionar(itens) {
     const sh = aba('lanc'), ini = sh.getLastRow() + 1;
     sh.getRange(ini, 8, itens.length, 1).setNumberFormat('@');
     sh.getRange(ini, 1, itens.length, CAB.lanc.length).setValues(itens.map(i => [
-      i.id, dataDe(i.data), i.tipo === 'r' ? 'Receita' : 'Gasto', i.desc, i.valor, i.tipo === 'r' ? '' : (i.catNome || ''),
+      i.id, dataDe(i.data), i.tipo === 'r' ? 'Renda extra' : 'Gasto', i.desc, i.valor, i.tipo === 'r' ? '' : (i.catNome || ''),
       i.tipo === 'r' ? '' : (FORMAS[i.forma] || ''), i.parc ? i.parc.i + '/' + i.parc.n : '', i.parc ? i.parc.g : '',
-      i.forma === 'cc' ? (MOT_CC[i.motcc] || '') : '', i.emerg ? 'Sim' : ''
+      i.forma === 'cc' ? (MOT_CC[i.motcc] || '') : '', i.emerg ? 'Sim' : '',
+      i.split ? i.split.res : '', i.split ? i.split.saz : '', i.split ? i.split.liv : ''
     ]));
     return true;
   });
