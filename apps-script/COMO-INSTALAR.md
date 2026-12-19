@@ -1,0 +1,70 @@
+# Como instalar o Meu controle financeiro no Google Sheets
+
+Leva uns 10 minutos e você só faz uma vez. São dois arquivos:
+
+- **Code.gs**: o script que lê e grava os dados nas abas da planilha.
+- **Index.html**: a tela do app (a mesma interface da versão anterior).
+
+## 1. Crie a planilha modelo
+
+1. Abra o Google Sheets e crie uma planilha em branco.
+2. Dê o nome **Controle financeiro (modelo)**.
+
+Essa planilha vai ficar sempre vazia. Ela serve só de molde, para você e para quem você compartilhar.
+
+## 2. Cole o código
+
+1. Na planilha, vá em **Extensões › Apps Script**.
+2. No arquivo `Código.gs` que já aparece, apague tudo e cole o conteúdo de **Code.gs**.
+3. Clique no **+** ao lado de "Arquivos", escolha **HTML** e dê o nome **Index**, sem ".html" (o editor completa sozinho).
+4. Apague o que vier dentro e cole o conteúdo de **Index.html**.
+5. Clique em **Salvar** (ícone de disquete).
+
+## 3. Prepare as abas e autorize
+
+1. No editor, no topo, escolha a função **preparar** e clique em **Executar**.
+2. O Google vai pedir autorização. Escolha sua conta e clique em **Avançado › Acessar (não seguro)**, depois em **Permitir**. O aviso aparece porque o script é seu e o Google não fez a revisão dele. Ele só mexe nesta planilha.
+3. Volte para a planilha. Agora ela tem as abas Config, Categorias, Contas fixas, Lançamentos e Fechamentos.
+
+## 4. Faça a sua cópia
+
+1. Na planilha modelo, vá em **Arquivo › Fazer uma cópia** e dê o nome **Controle financeiro (Juan)**. A cópia já vem com o script.
+2. Daqui em diante, use só essa cópia. O modelo continua vazio.
+
+## 5. Publique o app para usar no celular
+
+Faça isto **na sua cópia**, em Extensões › Apps Script:
+
+1. Clique em **Implantar › Nova implantação**.
+2. Em "Selecione o tipo", escolha **App da Web**.
+3. Em **Executar como**, escolha **Eu**. Em **Quem pode acessar**, escolha **Somente eu**.
+4. Clique em **Implantar**, autorize de novo se ele pedir e copie o **URL do app da Web** (termina em `/exec`).
+5. Abra esse link no celular, já logado na sua conta Google, e use **Adicionar à tela inicial**.
+
+**Atalho para lançar rápido:** salve também o link terminado em `/exec?v=lancar`. Ele já abre direto no lançamento.
+
+No computador, você também pode abrir o app pelo menu **Controle financeiro › Abrir o app aqui**, dentro da própria planilha.
+
+## 6. Compartilhe com amigos e família
+
+1. Na planilha **modelo**, clique em Compartilhar e deixe **Qualquer pessoa com o link: Leitor**.
+2. Copie o link e troque o final `/edit...` por `/copy`. Exemplo: `https://docs.google.com/spreadsheets/d/XXXX/copy`.
+3. Quem abrir esse link ganha uma cópia própria, com o app junto. Depois a pessoa faz os passos 3 e 5 na cópia dela.
+
+Cada pessoa fica com a própria planilha, e nada se mistura.
+
+## Como os dados ficam na planilha
+
+| Aba | O que guarda |
+|---|---|
+| Config | Nome, renda, meta de poupança, reserva e teto do cartão |
+| Categorias | As categorias e o % da margem livre de cada uma |
+| Contas fixas | Contas do mês e se são cobradas no cartão |
+| Lançamentos | Uma linha por gasto ou receita. Compras parceladas viram uma linha por parcela |
+| Fechamentos | Resultado de cada mês fechado, motivos e decisão de compensação |
+
+Você pode corrigir ou digitar lançamentos direto na aba Lançamentos e recarregar o app. Algumas colunas ficam ocultas (ID e Grupo) porque o app usa para se organizar. Não apague essas colunas.
+
+## Quando eu mudar o código
+
+Cole o código novo no editor, salve e vá em **Implantar › Gerenciar implantações › editar (lápis) › Versão: Nova versão › Implantar**. O link do app continua o mesmo.

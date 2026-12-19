@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Meu controle financeiro</title>
+<meta name="apple-mobile-web-app-title" content="Finanças">
+<link rel="icon" type="image/png" href="carteira-completa-512.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+body{margin:0;min-height:100vh;display:grid;place-items:center;background:#e9eff6;color:#23384f;font:17px/1.5 system-ui,sans-serif;padding:24px;box-sizing:border-box}
+main{max-width:420px;text-align:center}
+img{width:120px;height:120px}
+a{display:inline-block;margin-top:16px;background:#3f6a96;color:#fff;text-decoration:none;padding:12px 22px;border-radius:10px;font-weight:600}
+ol{text-align:left}
+</style>
+</head>
+<body>
+<main>
+  <img src="carteira-completa-512.png" alt="">
+  <h1>Meu controle financeiro</h1>
+  <div id="msg"><p>Abrindo o app…</p></div>
+  <a id="abrir" href="#">Abrir o app</a>
+</main>
+<script>
+// Cole aqui o "URL do app da Web" da sua implantação (termina em /exec):
+const APP = 'COLE_AQUI_O_LINK_DO_SEU_APP/exec';
+
+const v = new URLSearchParams(location.search).get('v');
+const destino = APP + (v ? '?v=' + encodeURIComponent(v) : '');
+document.getElementById('abrir').href = destino;
+
+if (location.hash === '#instalar') {
+  // Limpa o #instalar do endereço, para o atalho salvo abrir o app direto
+  history.replaceState(null, '', location.pathname + location.search);
+  document.getElementById('msg').innerHTML =
+    '<ol><li>Toque no botão Compartilhar do Safari.</li>' +
+    '<li>Escolha <b>Adicionar à Tela de Início</b>.</li>' +
+    '<li>Confirme. O atalho vai aparecer com a carteira.</li></ol>';
+} else if (APP.indexOf('COLE_AQUI') === -1) {
+  location.replace(destino);
+}
+</script>
+</body>
+</html>
