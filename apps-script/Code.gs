@@ -57,7 +57,7 @@ const dataDe = s => { const [y, m, d] = s.split('-').map(Number); return new Dat
 
 /* ---------- web app e menu ---------- */
 // Ícone da guia do navegador (link "raw" do GitHub, não o link /blob/)
-const ICONE = 'https://juaanfsm.github.io/Controle-Financeiro/carteira-completa-512.png?v=3';
+const ICONE = 'https://juaanfsm.github.io/Controle-Financeiro/icone-carteira-v3.png';
 
 function doGet() {
   return HtmlService.createHtmlOutputFromFile('Index')
