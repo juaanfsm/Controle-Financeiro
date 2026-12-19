@@ -11,22 +11,39 @@ const ABAS = {
   lanc: 'Lançamentos',
   fech: 'Fechamentos',
   renda: 'Renda',
-  log: 'Alterações do salário'
+  log: 'Alterações do salário',
+  obj: 'Objetivos',
+  anuais: 'Despesas do ano',
+  div: 'Dívidas',
+  pat: 'Patrimônio',
+  esp: 'Lista de espera'
 };
 const CAB = {
   config: ['Campo', 'Valor'],
-  cats: ['ID', 'Categoria', '% da margem livre'],
+  cats: ['ID', 'Categoria', '% da margem livre', 'Tipo'],
   fixos: ['ID', 'Conta', 'Valor', 'No cartão'],
   lanc: ['ID', 'Data', 'Tipo', 'Descrição', 'Valor', 'Categoria', 'Pagamento', 'Parcela', 'Grupo', 'Motivo do cartão', 'Emergência', 'Para reserva', 'Para sazonais', 'Livre para gastar'],
   renda: ['A partir de (mês)', 'Salário base líquido'],
   log: ['Data da alteração', 'Antes', 'Depois', 'A partir de (mês)', 'Motivo'],
+  obj: ['ID', 'Objetivo', 'Valor', 'Prazo (mês)', 'Já guardado'],
+  anuais: ['ID', 'Despesa', 'Valor', 'Mês em que vence'],
+  div: ['ID', 'Dívida', 'Tipo', 'Saldo devedor', 'Parcela mensal', 'CET ao mês (%)'],
+  pat: ['Ano', 'Tipo', 'Item', 'Valor'],
+  esp: ['ID', 'Desde', 'Descrição', 'Valor', 'Categoria'],
   fech: ['Mês', 'Meta', 'Poupado', 'Faltou', 'Decisão', 'Meses de compensação', 'Motivos', 'Fechado em', 'Dados do app']
 };
-const FORMAS = { pix: 'Pix ou débito', din: 'Dinheiro', cc: 'Cartão de crédito' };
+const FORMAS = { pix: 'Pix', deb: 'Cartão de débito', conta: 'Débito em conta', din: 'Dinheiro', cc: 'Cartão de crédito' };
+const FORMAS_ANTIGAS = { 'Pix ou débito': 'pix', 'Débito': 'deb' };
+const TIPO_CAT = { ess: 'Essencial', qv: 'Qualidade de vida' };
+const TIPO_DIV = { emprestimo: 'Empréstimo pessoal', consignado: 'Consignado', financiamento: 'Financiamento', cartao: 'Rotativo do cartão', cheque: 'Cheque especial', outro: 'Outra dívida' };
+const TIPO_PAT = { bem: 'Bem', inv: 'Investimento ou conta', div: 'Dívida' };
+const MESES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
 const MOT_CC = { parc: 'Parcelar compra planejada', emerg: 'Emergência', saldo: 'Faltou saldo na conta', comod: 'Comodidade ou impulso', benef: 'Pontos ou benefício' };
 const MOT_EST = { emerg: 'Emergência (saúde, família)', imprev: 'Imprevisto (casa, carro, conserto)', plan: 'Compra planejada', evento: 'Evento ou presente', impulso: 'Compra por impulso', preco: 'Preços subiram', outro: 'Outro motivo' };
 const DECISAO = { ok: 'Meta cumprida', compensar: 'Compensar nos próximos meses', reserva: 'Coberto pela reserva' };
-const CFG = { nome: 'Nome', renda: 'Renda mensal líquida', poupPct: 'Meta de poupança (%)', reserva: 'Reserva inicial', teto: 'Teto mensal do cartão', criado: 'Criado em' };
+const CFG = { nome: 'Nome', renda: 'Renda mensal líquida', poupPct: 'Meta de poupança (%)', reserva: 'Reserva inicial', teto: 'Teto mensal do cartão', criado: 'Criado em',
+  tema: 'Tema do app', resMeses: 'Reserva: meta em meses', pausa: 'Espera de 24 h a partir de (R$)', poupDesde: 'Meta de poupança desde',
+  separados: 'Poupança separada nos meses', movObj: 'Guardado em objetivos (sai da reserva)', desistiu: 'Economizado com a espera de 24 h', semAnuais: 'Sem despesas do ano', passosOk: 'Esconder primeiros passos' };
 
 const inv = o => Object.fromEntries(Object.entries(o).map(([k, v]) => [v, k]));
 const ss = () => SpreadsheetApp.getActiveSpreadsheet();
@@ -35,6 +52,7 @@ const iso = v => v instanceof Date ? Utilities.formatDate(v, tz(), 'yyyy-MM-dd')
 const mesDe = v => v instanceof Date ? Utilities.formatDate(v, tz(), 'yyyy-MM') : String(v || '').trim().slice(0, 7);
 const sim = v => v === true || /^(s|sim|x|true|1)$/i.test(String(v).trim());
 const numero = v => typeof v === 'number' ? v : (Number(String(v).replace(/[R$\s.]/g, '').replace(',', '.')) || 0);
+const mesNum = v => { const n = Number(v); if (n >= 1 && n <= 12) return n; const i = MESES.findIndex(m => m.toLowerCase() === String(v).trim().toLowerCase()); return i >= 0 ? i + 1 : 1; };
 const dataDe = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
 
 /* ---------- web app e menu ---------- */
@@ -82,6 +100,11 @@ function aba(k) {
     if (k === 'fixos') sh.hideColumns(1);
     if (k === 'fech') { sh.getRange('A:A').setNumberFormat('@'); sh.getRange('B:D').setNumberFormat('R$ #,##0.00'); sh.hideColumns(9); }
     if (k === 'log') { sh.getRange('A:A').setNumberFormat('dd/MM/yyyy HH:mm'); sh.getRange('B:C').setNumberFormat('R$ #,##0.00'); sh.getRange('D:D').setNumberFormat('@'); }
+    if (k === 'obj') { sh.getRange('C:C').setNumberFormat('R$ #,##0.00'); sh.getRange('E:E').setNumberFormat('R$ #,##0.00'); sh.getRange('D:D').setNumberFormat('@'); sh.hideColumns(1); }
+    if (k === 'anuais') { sh.getRange('C:C').setNumberFormat('R$ #,##0.00'); sh.hideColumns(1); }
+    if (k === 'div') { sh.getRange('D:E').setNumberFormat('R$ #,##0.00'); sh.hideColumns(1); }
+    if (k === 'pat') { sh.getRange('D:D').setNumberFormat('R$ #,##0.00'); sh.getRange('A:A').setNumberFormat('0'); }
+    if (k === 'esp') { sh.getRange('B:B').setNumberFormat('dd/MM/yyyy HH:mm'); sh.getRange('D:D').setNumberFormat('R$ #,##0.00'); sh.hideColumns(1); }
     if (k === 'renda') { sh.getRange('A:A').setNumberFormat('@'); sh.getRange('B:B').setNumberFormat('R$ #,##0.00'); }
   } else if (sh.getLastColumn() < CAB[k].length) {
     // planilha criada por uma versão anterior: acrescenta as colunas novas
@@ -104,7 +127,7 @@ function reescrever(k, rows) {
 function carregar() {
   const cfg = {};
   linhas('config').forEach(([k, v]) => { cfg[String(k).trim()] = v; });
-  const cats = linhas('cats').filter(r => String(r[1]).trim()).map((r, i) => ({ id: String(r[0] || 'c' + i), nome: String(r[1]).trim(), pct: numero(r[2]) }));
+  const TC = inv(TIPO_CAT), cats = linhas('cats').filter(r => String(r[1]).trim()).map((r, i) => ({ id: String(r[0] || 'c' + i), nome: String(r[1]).trim(), pct: numero(r[2]), tipo: TC[String(r[3]).trim()] || undefined }));
   const fixos = linhas('fixos').filter(r => String(r[1]).trim()).map((r, i) => ({ id: String(r[0] || 'f' + i), nome: String(r[1]).trim(), valor: numero(r[2]), cartao: sim(r[3]) }));
   const fech = {};
   linhas('fech').forEach(r => {
@@ -122,7 +145,7 @@ function carregar() {
     const parc = String(r[7] || '').match(/^(\d+)\s*\/\s*(\d+)$/);
     itens.push({
       id: String(r[0]), data: iso(r[1]), tipo: /^contra/i.test(String(r[2])) ? 'c' : /^r/i.test(String(r[2])) ? 'r' : 'd', desc: String(r[3] || ''), valor: Math.abs(numero(r[4])),
-      catNome: String(r[5] || ''), forma: FI[r[6]] || 'pix', motcc: MI[r[9]] || undefined, emerg: sim(r[10]),
+      catNome: String(r[5] || ''), forma: FI[r[6]] || FORMAS_ANTIGAS[r[6]] || 'pix', motcc: MI[r[9]] || undefined, emerg: sim(r[10]),
       split: /^(r|contra)/i.test(String(r[2])) && (r[11] !== '' || r[12] !== '' || r[13] !== '') ? { res: numero(r[11]), saz: numero(r[12]), liv: numero(r[13]) } : undefined,
       parc: parc && r[8] ? { g: String(r[8]), i: +parc[1], n: +parc[2] } : undefined
     });
@@ -133,6 +156,14 @@ function carregar() {
       id: 'eu', nome: String(cfg[CFG.nome] || ''), renda: numero(cfg[CFG.renda]), poupPct: cfg[CFG.poupPct] === undefined || cfg[CFG.poupPct] === '' ? 10 : numero(cfg[CFG.poupPct]),
       reserva: numero(cfg[CFG.reserva]), teto: numero(cfg[CFG.teto]), criado: iso(cfg[CFG.criado]), cats, fixos, fech,
       baseLog: linhas('log').filter(r => r[0] !== '').map(r => ({ em: r[0] instanceof Date ? r[0].toISOString() : String(r[0]), antes: r[1] === '' ? null : numero(r[1]), depois: r[2] === '' ? null : numero(r[2]), desde: mesDe(r[3]), motivo: String(r[4] || '') })),
+      tema: String(cfg[CFG.tema] || 'A'), resMeses: numero(cfg[CFG.resMeses]) || 0, pausa: cfg[CFG.pausa] === undefined || cfg[CFG.pausa] === '' ? 300 : numero(cfg[CFG.pausa]),
+      poupDesde: iso(cfg[CFG.poupDesde]), separados: String(cfg[CFG.separados] || '').split(/[,;\s]+/).filter(m => /^\d{4}-\d{2}$/.test(m)),
+      movObj: numero(cfg[CFG.movObj]), desistiu: numero(cfg[CFG.desistiu]), semAnuais: sim(cfg[CFG.semAnuais]), passosOk: sim(cfg[CFG.passosOk]),
+      objetivos: linhas('obj').filter(r => String(r[1]).trim()).map((r, i) => ({ id: String(r[0] || 'o' + i), nome: String(r[1]).trim(), valor: numero(r[2]), prazo: mesDe(r[3]), guardado: numero(r[4]) })),
+      anuais: linhas('anuais').filter(r => String(r[1]).trim()).map((r, i) => ({ id: String(r[0] || 'a' + i), nome: String(r[1]).trim(), valor: numero(r[2]), mes: mesNum(r[3]) })),
+      dividas: linhas('div').filter(r => String(r[1]).trim()).map((r, i) => ({ id: String(r[0] || 'd' + i), nome: String(r[1]).trim(), tipo: inv(TIPO_DIV)[r[2]] || 'outro', saldo: numero(r[3]), parcela: numero(r[4]), cet: numero(r[5]) })),
+      patrim: linhas('pat').filter(r => r[0] !== '' && String(r[2]).trim()).reduce((o, r, i) => { const a = String(r[0]).trim(); (o[a] = o[a] || []).push({ id: 'p' + i, tipo: inv(TIPO_PAT)[r[1]] || 'bem', nome: String(r[2]).trim(), valor: numero(r[3]) }); return o; }, {}),
+      espera: linhas('esp').filter(r => String(r[2]).trim()).map((r, i) => ({ id: String(r[0] || 'e' + i), em: r[1] instanceof Date ? r[1].toISOString() : new Date().toISOString(), desc: String(r[2]).trim(), valor: numero(r[3]), cat: String(r[4] || '') })),
       rendas: linhas('renda').filter(r => r[0] !== '' && r[1] !== '').map(r => ({ desde: /^in/i.test(String(r[0])) ? '0000-00' : mesDe(r[0]), valor: numero(r[1]) })).filter(r => /^\d{4}-\d{2}$/.test(r.desde))
     },
     itens: itens.filter(i => /^\d{4}-\d{2}-\d{2}$/.test(i.data)),
@@ -147,7 +178,9 @@ function comTrava(fn) {
 }
 function salvarPerfil(p) {
   return comTrava(() => {
-    reescrever('config', [[CFG.nome, p.nome], [CFG.renda, p.renda], [CFG.poupPct, p.poupPct], [CFG.reserva, p.reserva], [CFG.teto, p.teto], [CFG.criado, p.criado ? dataDe(p.criado) : new Date()]]);
+    reescrever('config', [[CFG.nome, p.nome], [CFG.renda, p.renda], [CFG.poupPct, p.poupPct], [CFG.reserva, p.reserva], [CFG.teto, p.teto], [CFG.criado, p.criado ? dataDe(p.criado) : new Date()],
+      [CFG.tema, p.tema || 'A'], [CFG.resMeses, p.resMeses || ''], [CFG.pausa, p.pausa == null ? 300 : p.pausa], [CFG.poupDesde, p.poupDesde ? dataDe(p.poupDesde) : ''],
+      [CFG.separados, (p.separados || []).join(', ')], [CFG.movObj, p.movObj || 0], [CFG.desistiu, p.desistiu || 0], [CFG.semAnuais, p.semAnuais ? 'Sim' : ''], [CFG.passosOk, p.passosOk ? 'Sim' : '']]);
     // categoria renomeada: atualiza os lançamentos antigos
     const antes = {}; linhas('cats').forEach(r => { if (r[0]) antes[String(r[0])] = String(r[1]).trim(); });
     const troca = {}; p.cats.forEach(c => { if (antes[c.id] && antes[c.id] !== c.nome) troca[antes[c.id]] = c.nome; });
@@ -155,7 +188,13 @@ function salvarPerfil(p) {
       const sh = aba('lanc'), n = sh.getLastRow() - 1;
       if (n > 0) { const col = sh.getRange(2, 6, n, 1); col.setValues(col.getValues().map(([v]) => [troca[v] || v])); }
     }
-    reescrever('cats', p.cats.map(c => [c.id, c.nome, c.pct]));
+    reescrever('cats', p.cats.map(c => [c.id, c.nome, c.pct, TIPO_CAT[c.tipo] || '']));
+    reescrever('obj', (p.objetivos || []).map(o => [o.id, o.nome, o.valor, o.prazo, o.guardado || 0]));
+    reescrever('anuais', (p.anuais || []).map(d => [d.id, d.nome, d.valor, MESES[(d.mes || 1) - 1]]));
+    reescrever('div', (p.dividas || []).map(d => [d.id, d.nome, TIPO_DIV[d.tipo] || TIPO_DIV.outro, d.saldo || 0, d.parcela || 0, d.cet || 0]));
+    const pat = []; Object.keys(p.patrim || {}).sort().forEach(a => (p.patrim[a] || []).forEach(x => pat.push([Number(a), TIPO_PAT[x.tipo] || TIPO_PAT.bem, x.nome, x.valor])));
+    reescrever('pat', pat);
+    reescrever('esp', (p.espera || []).map(e => [e.id, new Date(e.em), e.desc, e.valor, e.cat || '']));
     reescrever('log', (p.baseLog || []).map(x => [new Date(x.em), x.antes == null ? '' : x.antes, x.depois == null ? '' : x.depois, x.desde, x.motivo || '']));
     reescrever('renda', (p.rendas || []).map(r => [r.desde === '0000-00' ? 'Início' : r.desde, r.valor]));
     reescrever('fixos', p.fixos.map(f => [f.id, f.nome, f.valor, f.cartao ? 'Sim' : 'Não']));

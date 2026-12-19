@@ -62,9 +62,18 @@ Cada pessoa fica com a própria planilha, e nada se mistura.
 | Contas fixas | Contas do mês e se são cobradas no cartão |
 | Lançamentos | Uma linha por gasto ou receita. Compras parceladas viram uma linha por parcela |
 | Fechamentos | Resultado de cada mês fechado, motivos e decisão de compensação |
+| Renda | Histórico do salário base ("a partir de" cada mês) |
+| Alterações do salário | Registro de cada mudança no salário base, com motivo |
+| Objetivos | Sonhos com valor, prazo e quanto já foi guardado |
+| Despesas do ano | IPVA, IPTU, matrícula e outras contas anuais, com o mês em que vencem |
+| Dívidas | Saldo, parcela e CET ao mês de cada dívida |
+| Patrimônio | Bens, investimentos e dívidas de cada ano |
+| Lista de espera | Compras grandes por impulso que estão na espera de 24 h |
 
 Você pode corrigir ou digitar lançamentos direto na aba Lançamentos e recarregar o app. Algumas colunas ficam ocultas (ID e Grupo) porque o app usa para se organizar. Não apague essas colunas.
 
 ## Quando eu mudar o código
 
-Cole o código novo no editor, salve e vá em **Implantar › Gerenciar implantações › editar (lápis) › Versão: Nova versão › Implantar**. O link do app continua o mesmo.
+Cole os dois arquivos novos no editor (Code.gs e Index), salve e vá em **Implantar › Gerenciar implantações › editar (lápis) › Versão: Nova versão › Implantar**. O link do app continua o mesmo.
+
+As abas novas (Objetivos, Despesas do ano, Dívidas, Patrimônio, Lista de espera) são criadas sozinhas na primeira vez que o app abre. Se quiser, use o menu **Controle financeiro › Preparar as abas**.
