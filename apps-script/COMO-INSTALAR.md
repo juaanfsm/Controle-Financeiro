@@ -70,7 +70,7 @@ Cada pessoa fica com a própria planilha, e nada se mistura.
 | Patrimônio | Bens, investimentos e dívidas de cada ano |
 | Lista de espera | Compras grandes por impulso que estão na espera de 24 h |
 
-Você pode corrigir ou digitar lançamentos direto na aba Lançamentos e recarregar o app. Algumas colunas ficam ocultas (ID e Grupo) porque o app usa para se organizar. Não apague essas colunas.
+Você pode corrigir ou digitar lançamentos direto na aba Lançamentos e recarregar o app. Para trazer muitos de uma vez, use **Lançamentos › Importar vários**: escolha o CSV ou OFX do extrato ou da fatura, ou cole linhas com as colunas Data, Descrição e Valor. Algumas colunas ficam ocultas (ID e Grupo) porque o app usa para se organizar. Não apague essas colunas.
 
 ## Quando eu mudar o código
 

@@ -301,7 +301,7 @@ const CATS=[['alim','Alimentação',35],['transp','Transporte do dia a dia',15],
 const sugPoup=r=>r<=2000?5:r<=4000?10:r<=8000?15:20;
 const faixa=r=>r<=2000?'até R$ 2 mil':r<=4000?'de R$ 2 mil a R$ 4 mil':r<=8000?'de R$ 4 mil a R$ 8 mil':'acima de R$ 8 mil';
 const FORMAS={pix:'Pix',deb:'Cartão de débito',conta:'Débito em conta',din:'Dinheiro',cc:'Cartão de crédito'};
-const MOT_CC={parc:'Parcelar compra planejada',emerg:'Emergência',saldo:'Faltou saldo na conta',comod:'Comodidade ou impulso',benef:'Pontos ou benefício'};
+const MOT_CC={parc:'Parcelar compra planejada',emerg:'Emergência',saldo:'Faltou saldo na conta',comod:'Comodidade ou impulso',benef:'Pontos ou benefício',nd:'Não informado (importado)'};
 const EVITAVEL={saldo:1,comod:1};
 const MOT_EST={emerg:'Emergência (saúde, família)',imprev:'Imprevisto (casa, carro, conserto)',plan:'Compra planejada',evento:'Evento ou presente',impulso:'Compra por impulso',preco:'Preços subiram',outro:'Outro motivo'};
 const novoPerfil=nome=>normExtra({id:novoId(),nome,renda:0,poupPct:10,reserva:0,teto:0,cats:CATS.map(([id,nome,pct])=>({id,nome,pct})),fixos:[],fech:{},criado:hoje()});
@@ -601,7 +601,7 @@ function vLanc(){
   <label class="chk" id="lEmW"><input type="checkbox" id="lEmerg"> Foi uma emergência ou imprevisto</label>
   <p class="small muted" id="lDica"></p><div id="lPausa" style="margin-bottom:12px"></div>
   <button id="lOk">${I('plus')} Adicionar</button></form></section>
-  <section class="card"><h2>${q?'Resultado da busca':esc(nomeMes(S.ym))}</h2><label style="margin-bottom:12px">Buscar em todos os meses<input id="lBusca" type="search" placeholder="Ex.: mercado, uber" value="${esc(S.busca||'')}"></label>
+  <section class="card"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px"><h2 style="margin:0">${q?'Resultado da busca':esc(nomeMes(S.ym))}</h2><button class="ghost" id="lImp">${I('in')} Importar vários</button></div><label style="margin-bottom:12px">Buscar em todos os meses<input id="lBusca" type="search" placeholder="Ex.: mercado, uber" value="${esc(S.busca||'')}"></label>
   <div class="kpis" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,130px),1fr))"><div class="kpi" style="background:var(--track)"><small>Gastos</small><b>${brl(c.gastoVar)}</b></div><div class="kpi" style="background:var(--track)"><small>Receitas extras</small><b>${brl(c.receitas)}</b></div><div class="kpi" style="background:var(--track)"><small>No cartão</small><b>${brl(c.cartao)}</b></div></div>
   ${L.length?`<table class="lst stack"><thead><tr><th>Data</th><th>Descrição</th><th class="r">Valor</th><th></th></tr></thead><tbody>
   ${L.map(i=>`<tr><td>${dataBR(i.data)}</td><td><span class="desc">${esc(i.desc)}</span>${i.emerg?'<span class="tag red">emergência</span>':''}<small>${i.tipo==='c'?(i.split?`Contracheque · extra ${brl(i.split.res+i.split.saz+i.split.liv)}: guardar ${brl(i.split.res+i.split.saz)}, livre ${brl(i.split.liv)}`:(i.valor<rendaDo(i.data.slice(0,7))?`Contracheque · ${brl(rendaDo(i.data.slice(0,7))-i.valor)} abaixo da base`:'Contracheque')):i.tipo==='r'?(i.split?`Renda extra · guardar ${brl(i.split.res+i.split.saz)} · livre ${brl(i.split.liv)}`:'Renda extra'):esc(catNome(i.cat))+' · '+FORMAS[i.forma]+(i.forma==='cc'&&i.motcc?' · '+esc(MOT_CC[i.motcc]||''):'')}</small></td><td class="r">${ENTRA(i.tipo)?'+ ':''}${brl(i.valor)}</td><td class="r"><button class="link" data-del="${esc(i.id)}" data-ym="${esc(i.data.slice(0,7))}">${i.parc?'Excluir parcelas':'Excluir'}</button></td></tr>`).join('')}
@@ -644,6 +644,7 @@ function vLanc(){
     render();setTimeout(()=>$('#lValor')&&$('#lValor').focus(),0);
   };
   document.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{if(b.dataset.ym)S.ym=b.dataset.ym;excluir(b.dataset.del)});
+  $('#lImp').onclick=abrirImportar;
   $('#lBusca').oninput=e=>{S.busca=e.target.value;clearTimeout(vLanc.t);vLanc.t=setTimeout(()=>{vLanc();const b=$('#lBusca');b.focus();b.setSelectionRange(b.value.length,b.value.length)},300)};
 }
 function lancar(o){
@@ -852,6 +853,99 @@ function vRel(){
   <section class="card"><h2>Por que os limites estouraram</h2>${Object.keys(cont).length?`<div class="rows">${Object.entries(cont).sort((a,b)=>b[1]-a[1]).map(([k,n])=>`<div class="row"><div class="t"><b>${esc(MOT_EST[k]||k)}</b><span>${n}x</span></div><div class="bar"><i style="width:${n/Math.max(...Object.values(cont))*100}%"></i></div></div>`).join('')}</div>`:'<p class="muted">Ainda sem estouros registrados nos fechamentos.</p>'}</section></div>`;
 }
 
+/* ---------- importar vários lançamentos ---------- */
+const PALAVRAS={alim:/mercado|supermerc|atacad|padaria|ifood|i food|restaur|lanch|pizz|a[çc]ougue|hortifr|rappi|burger|caf[eé]|sorvet|delivery|feira|bistr|churrasc|food/i,
+  transp:/uber|\b99|posto|combust|gasolin|shell|ipiranga|petrobr|estacion|metr[oô]|[oô]nibus|ped[aá]gio|sem parar|veloe|bilhete|cabify|taxi|t[aá]xi/i,
+  lazer:/cinema|netflix|spotify|disney|prime video|hbo|max\b|bar\b|show|ingresso|steam|playstation|xbox|teatro|parque|viagem|hotel|airbnb/i,
+  hobby:/livrar|papelar|arte|instrument|m[uú]sica|kalunga|hobby|craft/i,
+  compras:/loja|shopping|amazon|mercado ?livre|mercadolivre|magalu|magazine|shein|shopee|renner|riachuelo|c&a|americanas|aliexpress|centauro|netshoes|zara|roupa|cal[çc]ado/i};
+function sugereCat(desc){
+  const p=P(),d=String(desc||'').toLowerCase().replace(/\s+\d+\s*\/\s*\d+\s*$/,'').trim();
+  for(const m of Object.values(S.months))if(m.pid===S.pid)for(const i of m.itens)if(!ENTRA(i.tipo)&&i.desc&&i.desc.toLowerCase().replace(/\s*\(\d+\/\d+\)$/,'').trim()===d&&p.cats.some(c=>c.id===i.cat))return i.cat;
+  for(const c of p.cats)if(c.nome.length>3&&d.includes(c.nome.toLowerCase()))return c.id;
+  for(const[k,re]of Object.entries(PALAVRAS))if(re.test(d)&&p.cats.some(c=>c.id===k))return k;
+  return p.cats.some(c=>c.id==='outros')?'outros':p.cats[0].id;
+}
+function lerData(s){
+  s=String(s||'').trim();let m;
+  if(m=s.match(/^(\d{4})-(\d{2})-(\d{2})/))return m[1]+'-'+m[2]+'-'+m[3];
+  if(m=s.match(/^(\d{4})(\d{2})(\d{2})/))return m[1]+'-'+m[2]+'-'+m[3];
+  if(m=s.match(/^(\d{1,2})[\/.-](\d{1,2})(?:[\/.-](\d{2,4}))?/)){let y=m[3]?(m[3].length===2?'20'+m[3]:m[3]):S.ym.slice(0,4);return y+'-'+pad(+m[2])+'-'+pad(+m[1])}
+  return '';
+}
+function lerValor(s){s=String(s??'').trim();const neg=/^-|^\(|-$|\bD$/i.test(s.replace(/R\$\s*/,''));let t=s.replace(/[^\d.,]/g,'');
+  if(/,\d{1,2}$/.test(t))t=t.replace(/\./g,'').replace(',','.');else if(/\.\d{1,2}$/.test(t))t=t.replace(/,/g,'');else t=t.replace(/[.,]/g,'');
+  const v=+t||0;return neg?-v:v}
+function linhasCSV(txt){
+  const l=txt.replace(/\r/g,'').split('\n').filter(x=>x.trim());if(!l.length)return[];
+  const d=[`\t`,';',','].map(c=>[c,l.slice(0,5).reduce((a,x)=>a+x.split(c).length,0)]).sort((a,b)=>b[1]-a[1])[0][0];
+  return l.map(x=>{const o=[];let cur='',q=false;for(let i=0;i<x.length;i++){const ch=x[i];if(ch==='"'){if(q&&x[i+1]==='"'){cur+='"';i++}else q=!q}else if(ch===d&&!q){o.push(cur.trim());cur=''}else cur+=ch}o.push(cur.trim());return o});
+}
+function lerOFX(txt){return [...txt.matchAll(/<STMTTRN>([\s\S]*?)(<\/STMTTRN>|(?=<STMTTRN>))/gi)].map(m=>{const g=k=>((m[1].match(new RegExp('<'+k+'>([^<\\r\\n]*)','i'))||[])[1]||'').trim();return{data:lerData(g('DTPOSTED')),desc:g('MEMO')||g('NAME'),valor:lerValor(g('TRNAMT'))}})}
+function interpretar(txt,origem){
+  const p=P(),FN=Object.fromEntries(Object.entries(FORMAS).map(([k,v])=>[v.toLowerCase(),k]));
+  let brutas=[];
+  if(/<OFX>|<STMTTRN>/i.test(txt))brutas=lerOFX(txt);
+  else{
+    const L=linhasCSV(txt);if(!L.length)return[];
+    const h=L[0].map(x=>x.toLowerCase());
+    const col=re=>h.findIndex(x=>re.test(x));
+    let cD=col(/^data|date|dia/),cDe=col(/descri|hist[oó]rico|lan[çc]amento|estabelec|title|t[ií]tulo|memo|nome/),cV=col(/valor|amount|value|quantia|r\$/),cC=col(/categ/),cF=col(/pagamento|forma|meio/),cT=col(/^tipo/);
+    let ini=1;if(cD<0&&cV<0){cD=0;cDe=1;cV=2;ini=lerData(L[0][0])?0:1}
+    if(cDe<0)cDe=[0,1,2].find(i=>i!==cD&&i!==cV);
+    brutas=L.slice(ini).map(r=>({data:lerData(r[cD]),desc:r[cDe]||'',valor:lerValor(r[cV]),cat:cC>=0?r[cC]:'',forma:cF>=0?FN[String(r[cF]).toLowerCase()]||'':'',tipo:cT>=0?r[cT]:''}));
+  }
+  const ex=new Set();for(const m of Object.values(S.months))if(m.pid===S.pid)m.itens.forEach(i=>ex.add(i.data+'|'+R(i.valor)+'|'+i.desc.toLowerCase()));
+  return brutas.filter(b=>b.data&&b.valor).map(b=>{
+    let tipo='d',v=b.valor;
+    if(/receita|entrada|renda/i.test(b.tipo||''))tipo='r';
+    else if(origem==='fatura'){if(v<0)return null}
+    else if(origem==='extrato'){if(v>0)tipo='r'}
+    v=Math.abs(v);
+    if(tipo==='r'&&/sal[aá]rio|folha de pag|pagto sal|vencimentos|contracheque/i.test(b.desc))tipo='c';
+    const cat=b.cat?((p.cats.find(c=>c.nome.toLowerCase()===String(b.cat).trim().toLowerCase())||{}).id||sugereCat(b.desc)):sugereCat(b.desc);
+    const forma=b.forma||(origem==='fatura'?'cc':'pix');
+    const dup=ex.has(b.data+'|'+R(v)+'|'+String(b.desc).toLowerCase());
+    return{ok:!dup&&!(origem==='fatura'&&/pagamento (recebido|efetuado)|estorno/i.test(b.desc)),dup,tipo,data:b.data,desc:String(b.desc).slice(0,80)||'Sem descrição',valor:R(v),cat,forma};
+  }).filter(Boolean);
+}
+function abrirImportar(){
+  const p=P(),st={origem:'extrato',linhas:[]};
+  const sh=abrirFolha(`<div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">Importar vários lançamentos</h2><button class="link" data-fx>Fechar</button></div>
+  <div><label>O que você vai importar?</label><div class="chips" role="radiogroup" id="iOrig">${[['extrato','Extrato da conta'],['fatura','Fatura do cartão'],['modelo','Planilha modelo']].map(([k,n])=>`<button type="button" class="chip ${k==='extrato'?'on':''}" data-io="${k}" role="radio" aria-checked="${k==='extrato'}">${n}</button>`).join('')}</div></div>
+  <p class="small muted" id="iAjuda" style="margin:0"></p>
+  <label>Arquivo do banco (CSV ou OFX)<input type="file" id="iArq" accept=".csv,.txt,.ofx,text/csv"></label>
+  <label>Ou cole as linhas aqui (dá para copiar direto de uma planilha)<textarea id="iTxt" placeholder="Data;Descrição;Valor&#10;05/12/2026;Mercado Dia;-152,30"></textarea></label>
+  <div id="iPrev"></div>
+  <button id="iOk" style="width:100%;min-height:54px;justify-content:center" disabled>${I('check')} Importar</button>`);
+  const aj={extrato:'No app do banco, exporte o extrato em CSV ou OFX. Saídas viram despesas (Pix por padrão) e entradas viram receitas. Salário vira contracheque, e das outras entradas o app sugere guardar 80%.',fatura:'Exporte a fatura do cartão em CSV. Cada compra vira uma despesa no cartão de crédito. Pagamentos e estornos ficam de fora.',
+    modelo:'Receitas importadas seguem a sugestão de guardar 80% do extra. Use as colunas Data, Descrição, Valor, Categoria, Pagamento e Tipo (Despesa ou Receita). Só Data, Descrição e Valor são obrigatórias. Cabeçalho para copiar: Data;Descrição;Valor;Categoria;Pagamento;Tipo'};
+  const prev=()=>{
+    const L=st.linhas;$('#iAjuda').textContent=aj[st.origem];
+    const sel=L.filter(x=>x.ok),tot=R(sel.filter(x=>x.tipo==='d').reduce((a,x)=>a+x.valor,0));
+    $('#iPrev').innerHTML=L.length?`<p class="small" style="margin:0 0 8px"><b>${sel.length}</b> de ${L.length} linhas selecionadas · despesas ${brl(tot)}${L.some(x=>x.dup)?' · as marcadas "já lançado" ficaram desmarcadas':''}</p>
+    <div style="max-height:46vh;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:0 12px">
+    ${L.map((x,i)=>`<div class="item"><input type="checkbox" data-ik="${i}" ${x.ok?'checked':''} aria-label="Importar ${esc(x.desc)}"><div class="gr"><b>${esc(x.desc)}</b><small>${dataBR(x.data)}/${x.data.slice(2,4)} · ${brl(x.valor)}${x.dup?' · já lançado':''}${x.tipo==='r'?' · receita extra':x.tipo==='c'?' · contracheque':''}${x.forma==='cc'?' · cartão':''}</small></div>
+    ${x.tipo!=='d'?'':`<select data-ic="${i}" aria-label="Categoria de ${esc(x.desc)}" style="flex:1 1 160px;max-width:220px;min-height:40px;padding:4px 8px">${p.cats.map(c=>`<option value="${esc(c.id)}" ${c.id===x.cat?'selected':''}>${esc(c.nome)}</option>`).join('')}</select>`}</div>`).join('')}</div>
+    <p class="small muted" style="margin:8px 0 0">A categoria vem dos seus lançamentos anteriores com o mesmo nome ou de palavras como "mercado" e "uber". Confira antes de importar.</p>`:'';
+    $('#iOk').disabled=!sel.length;$('#iOk').innerHTML=I('check')+(sel.length?` Importar ${sel.length} ${sel.length>1?'lançamentos':'lançamento'}`:' Importar');
+    sh.querySelectorAll('[data-ik]').forEach(c=>c.onchange=()=>{L[c.dataset.ik].ok=c.checked;prev()});
+    sh.querySelectorAll('[data-ic]').forEach(c=>c.onchange=()=>{L[c.dataset.ic].cat=c.value});
+  };
+  const ler=txt=>{st.txt=txt;st.linhas=interpretar(txt,st.origem);if(txt.trim()&&!st.linhas.length)$('#iPrev').innerHTML='<p class="neg small">Não encontrei linhas com data e valor. Confira se o arquivo tem colunas de data, descrição e valor.</p>';else prev()};
+  sh.querySelectorAll('[data-io]').forEach(b=>b.onclick=()=>{st.origem=b.dataset.io;sh.querySelectorAll('[data-io]').forEach(x=>{x.classList.toggle('on',x===b);x.setAttribute('aria-checked',x===b)});if(st.txt)ler(st.txt);else prev()});
+  $('#iArq').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{let t=String(r.result);if(/Ã[¡-ÿ]/.test(t)){const r2=new FileReader();r2.onload=()=>ler(String(r2.result));r2.readAsText(f,'windows-1252');return}ler(t)};r.readAsText(f,'utf-8')};
+  $('#iTxt').oninput=e=>{clearTimeout(abrirImportar.t);abrirImportar.t=setTimeout(()=>ler(e.target.value),300)};
+  $('#iOk').onclick=()=>{
+    const sel=st.linhas.filter(x=>x.ok);if(!sel.length)return;
+    const novos=sel.map(x=>{const r=x.tipo!=='d',it={id:novoId(),tipo:x.tipo,data:x.data,desc:x.desc,valor:x.valor,cat:r?'':x.cat,forma:r?'pix':x.forma};if(it.forma==='cc'&&!r)it.motcc='nd';if(x.tipo==='r')it.split=splitDe(x.valor,80,0);if(x.tipo==='c'){const e=R(x.valor-rendaDo(x.data.slice(0,7)));if(e>0)it.split=splitDe(e,80,0)}return it});
+    if(typeof addItens==='function')addItens(novos);else{const por={};novos.forEach(i=>(por[i.data.slice(0,7)]=por[i.data.slice(0,7)]||[]).push(i));for(const[ym,l]of Object.entries(por))salvaMes(ym,[...itens(ym),...l])}
+    const b=$('#iOk');b.classList.add('ok');b.innerHTML=I('check')+' Importado!';vibra();
+    const ym=novos.map(i=>i.data.slice(0,7)).sort().slice(-1)[0];
+    setTimeout(()=>{fecharFolha();S.ym=ym;render();toast(novos.length+' lançamentos importados.','Desfazer',()=>{removeItens(novos.map(i=>i.id));render()})},reduz()?150:650);
+  };
+  prev();
+}
 /* ---------- planejar (CVM) ---------- */
 function custoVida(){
   const ms=[1,2,3].map(k=>addYM(ymNow(),-k)).filter(m=>itens(m).some(i=>!ENTRA(i.tipo))),c=calc(ymNow());
