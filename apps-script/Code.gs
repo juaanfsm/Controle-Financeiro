@@ -1,7 +1,11 @@
 /**
- * Meu controle financeiro — Google Sheets + Apps Script
- * Cole este arquivo como "Code.gs" no editor de Apps Script da planilha
- * (Extensões > Apps Script) e o arquivo "Index.html" como um arquivo HTML chamado Index.
+ * Controle financeiro — Google Sheets + Apps Script
+ * O mesmo código funciona de dois jeitos:
+ *  1) Dentro de uma planilha (Extensões > Apps Script): usa essa planilha. Veja COMO-INSTALAR.md.
+ *  2) Num projeto separado (script.google.com > Novo projeto), publicado com "Executar como: usuário que acessa
+ *     o app da Web" e "Quem pode acessar: qualquer pessoa com Conta do Google". Cada pessoa que abre o link
+ *     ganha uma planilha nova no Google Drive DELA, e o dono do script não tem acesso a ela. Veja COMO-COMPARTILHAR.md.
+ * Cole este arquivo como "Code.gs" e o arquivo "Index.html" como um arquivo HTML chamado Index.
  */
 
 const ABAS = {
@@ -46,7 +50,36 @@ const CFG = { nome: 'Nome', renda: 'Renda mensal líquida', poupPct: 'Meta de po
   separados: 'Poupança separada nos meses', movObj: 'Guardado em objetivos (sai da reserva)', desistiu: 'Economizado com a espera de 24 h', semAnuais: 'Sem despesas do ano', passosOk: 'Esconder primeiros passos' };
 
 const inv = o => Object.fromEntries(Object.entries(o).map(([k, v]) => [v, k]));
-const ss = () => SpreadsheetApp.getActiveSpreadsheet();
+// Qual planilha usar: a da própria planilha (jeito 1) ou a planilha pessoal de quem abriu o link (jeito 2).
+let planilha_ = null;
+const compartilhado_ = () => !SpreadsheetApp.getActiveSpreadsheet();
+function ss() {
+  if (planilha_) return planilha_;
+  planilha_ = SpreadsheetApp.getActiveSpreadsheet();
+  if (planilha_) return planilha_;
+  // Jeito 2: o endereço da planilha de cada pessoa fica guardado só para ela (propriedades do usuário).
+  const props = PropertiesService.getUserProperties();
+  const id = props.getProperty('PLANILHA_ID');
+  if (id) {
+    try { return planilha_ = SpreadsheetApp.openById(id); } catch (e) { Logger.log('A planilha guardada não abriu (apagada?). Criando outra.'); }
+  }
+  const trava = LockService.getUserLock();
+  trava.waitLock(30000);
+  try {
+    const outro = props.getProperty('PLANILHA_ID'); // outra aba pode ter criado enquanto esperava
+    if (outro && outro !== id) { try { return planilha_ = SpreadsheetApp.openById(outro); } catch (e) {} }
+    const nova = SpreadsheetApp.create('Controle financeiro');
+    props.setProperty('PLANILHA_ID', nova.getId());
+    try { nova.setSpreadsheetLocale('pt_BR'); nova.setSpreadsheetTimeZone(Session.getScriptTimeZone()); } catch (e) {}
+    planilha_ = nova;
+    const primeira = nova.getSheets()[0];
+    Object.keys(ABAS).forEach(aba);
+    nova.deleteSheet(primeira);
+    return nova;
+  } finally {
+    trava.releaseLock();
+  }
+}
 const tz = () => ss().getSpreadsheetTimeZone();
 const iso = v => v instanceof Date ? Utilities.formatDate(v, tz(), 'yyyy-MM-dd') : String(v || '').trim().slice(0, 10);
 const mesDe = v => v instanceof Date ? Utilities.formatDate(v, tz(), 'yyyy-MM') : String(v || '').trim().slice(0, 7);
@@ -77,7 +110,8 @@ function comIconeDaAba_(saida) {
 const ATALHO = 'https://juaanfsm.github.io/Controle-Financeiro/#instalar';
 function atalho_() {
   try {
-    const url = String(PropertiesService.getScriptProperties().getProperty('ATALHO_URL') || ATALHO).trim();
+    // No link compartilhado (jeito 2) a página de atalho do Juan abriria o app pessoal dele: só usa a propriedade.
+    const url = String(PropertiesService.getScriptProperties().getProperty('ATALHO_URL') || (compartilhado_() ? '' : ATALHO)).trim();
     return /^https:\/\/[^\s"'<>]+$/i.test(url) ? url : '';
   } catch (e) {
     return '';
@@ -198,7 +232,9 @@ function carregar() {
 
 /* ---------- gravação ---------- */
 function comTrava(fn) {
-  const l = LockService.getDocumentLock(); l.waitLock(20000);
+  ss(); // abre (ou cria) a planilha antes de travar
+  const l = compartilhado_() ? LockService.getUserLock() : LockService.getDocumentLock();
+  l.waitLock(20000);
   try { return fn(); } finally { l.releaseLock(); }
 }
 function salvarPerfil(p) {

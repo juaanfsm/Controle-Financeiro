@@ -55,11 +55,15 @@ No computador, você também pode abrir o app pelo menu **Controle financeiro �
 
 ## 6. Compartilhe com amigos e família
 
+**Jeito recomendado: um link só.** Veja `COMO-COMPARTILHAR.md`. Você publica o app uma vez, manda o link, e cada pessoa ganha uma planilha no Drive dela, sem copiar nem implantar nada. Você não tem acesso às planilhas delas.
+
+Jeito antigo, se preferir que cada um tenha o próprio script:
+
 1. Na planilha **modelo**, clique em Compartilhar e deixe **Qualquer pessoa com o link: Leitor**.
 2. Copie o link e troque o final `/edit...` por `/copy`. Exemplo: `https://docs.google.com/spreadsheets/d/XXXX/copy`.
 3. Quem abrir esse link ganha uma cópia própria, com o app junto. Depois a pessoa faz os passos 3 e 5 na cópia dela.
 
-Cada pessoa fica com a própria planilha, e nada se mistura.
+Nos dois jeitos cada pessoa fica com a própria planilha, e nada se mistura.
 
 ## Como os dados ficam na planilha
 

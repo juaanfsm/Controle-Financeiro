@@ -463,8 +463,10 @@ function normPerfil(d){
 }
 function guardaItem(i){const ym=i.data.slice(0,7),id=mid(ym);(S.months[id]=S.months[id]||{pid:S.pid,ym,itens:[]}).itens.push(i)}
 async function boot(){
+  // No primeiro acesso pelo link compartilhado o Google cria a planilha da pessoa: avisa se demorar.
+  const demora=setTimeout(()=>{const k=document.querySelector('#root .skel');if(k)k.insertAdjacentHTML('beforebegin','<p class="muted" style="text-align:center;margin:18px 16px 0">Preparando sua planilha no seu Google Drive. No primeiro acesso isso leva alguns segundos.</p>')},3000);
   try{
-    const d=await api('carregar');
+    const d=await api('carregar');clearTimeout(demora);
     S.url=d.url;S.atalho=d.atalho||'';const p=normPerfil(d.perfil);S.profs={eu:p};S.pid='eu';S.months={};
     const porNome=Object.fromEntries(p.cats.map(c=>[c.nome.toLowerCase(),c.id]));
     d.itens.forEach(i=>{i.cat=i.tipo==='r'?'':(porNome[String(i.catNome||'').trim().toLowerCase()]||'outros');delete i.catNome;if(!i.parc)delete i.parc;if(!i.motcc)delete i.motcc;guardaItem(i)});
@@ -472,8 +474,8 @@ async function boot(){
     S.mode='planilha';
     try{google.script.url.getLocation(l=>{if(l.parameter&&l.parameter.v==='lancar'&&S.pid)abrirRapido()})}catch(e){}
     render();
-  }catch(e){
-    $('#root').innerHTML='<div class="login"><div class="l"><h1>Controle financeiro</h1><p>Não consegui ler a planilha: '+esc(e&&e.message||e)+'</p><p>Confira se o app foi publicado como “Executar como: eu” e recarregue.</p></div><div class="r"></div></div>';
+  }catch(e){clearTimeout(demora);
+    $('#root').innerHTML='<div class="login"><div class="l"><h1>Controle financeiro</h1><p>Não consegui ler a planilha: '+esc(e&&e.message||e)+'</p><p>Recarregue a página. Se continuar, confira se você entrou com a sua conta Google e se permitiu o acesso às planilhas quando o Google pediu.</p></div><div class="r"></div></div>';
   }
 }
 
