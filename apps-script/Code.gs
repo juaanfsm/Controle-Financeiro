@@ -56,14 +56,24 @@ const mesNum = v => { const n = Number(v); if (n >= 1 && n <= 12) return n; cons
 const dataDe = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
 
 /* ---------- web app e menu ---------- */
-// Ícone da guia do navegador (link "raw" do GitHub, não o link /blob/)
-const ICONE = 'https://juaanfsm.github.io/Controle-Financeiro/icone-carteira-v3.png';
+// Ícone da aba (mesmo jeito do app de Ordens de Serviço): setFaviconUrl com o endereço PÚBLICO de um .png pequeno
+// (128 x 128) no link "raw" do GitHub. O Google confere se o endereço termina em .png; não use ?v= nem links do Drive.
+// Para trocar sem mexer no código: Configurações do projeto › Propriedades do script › ICONE_ABA_URL.
+const ICONE = 'https://raw.githubusercontent.com/juaanfsm/Controle-Financeiro/main/favicon.png';
+function comIconeDaAba_(saida) {
+  try {
+    const url = String(PropertiesService.getScriptProperties().getProperty('ICONE_ABA_URL') || ICONE).trim();
+    if (/^https:\/\/[^\s"'<>]+$/i.test(url)) saida.setFaviconUrl(url);
+  } catch (e) {
+    Logger.log('Ícone da aba não aplicado: ' + e);
+  }
+  return saida;
+}
 
 function doGet() {
-  return HtmlService.createHtmlOutputFromFile('Index')
+  return comIconeDaAba_(HtmlService.createHtmlOutputFromFile('Index')
     .setTitle('Controle financeiro')
-    .setFaviconUrl(ICONE)
-    .addMetaTag('viewport', 'width=device-width, initial-scale=1');
+    .addMetaTag('viewport', 'width=device-width, initial-scale=1'));
 }
 function onOpen() {
   SpreadsheetApp.getUi().createMenu('Controle financeiro')
