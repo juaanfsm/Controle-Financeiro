@@ -26,7 +26,7 @@ const CAB = {
   config: ['Campo', 'Valor'],
   cats: ['ID', 'Categoria', '% da margem livre', 'Tipo'],
   fixos: ['ID', 'Conta', 'Valor', 'No cartão'],
-  lanc: ['ID', 'Data', 'Tipo', 'Descrição', 'Valor', 'Categoria', 'Pagamento', 'Parcela', 'Grupo', 'Motivo do cartão', 'Emergência', 'Para reserva', 'Para sazonais', 'Livre para gastar'],
+  lanc: ['ID', 'Data', 'Tipo', 'Descrição', 'Valor', 'Categoria', 'Pagamento', 'Parcela', 'Grupo', 'Motivo do cartão', 'Emergência', 'Para reserva', 'Para sazonais', 'Livre para gastar', 'A conferir'],
   renda: ['A partir de (mês)', 'Salário base líquido'],
   log: ['Data da alteração', 'Antes', 'Depois', 'A partir de (mês)', 'Motivo'],
   obj: ['ID', 'Objetivo', 'Valor', 'Prazo (mês)', 'Já guardado'],
@@ -205,7 +205,8 @@ function carregar() {
       id: String(r[0]), data: iso(r[1]), tipo: /^contra/i.test(String(r[2])) ? 'c' : /^r/i.test(String(r[2])) ? 'r' : 'd', desc: String(r[3] || ''), valor: Math.abs(numero(r[4])),
       catNome: String(r[5] || ''), forma: FI[r[6]] || FORMAS_ANTIGAS[r[6]] || 'pix', motcc: MI[r[9]] || undefined, emerg: sim(r[10]),
       split: /^(r|contra)/i.test(String(r[2])) && (r[11] !== '' || r[12] !== '' || r[13] !== '') ? { res: numero(r[11]), saz: numero(r[12]), liv: numero(r[13]) } : undefined,
-      parc: parc && r[8] ? { g: String(r[8]), i: +parc[1], n: +parc[2] } : undefined
+      parc: parc && r[8] ? { g: String(r[8]), i: +parc[1], n: +parc[2] } : undefined,
+      conf: sim(r[14]) || undefined
     });
   });
   if (mudouId) sh.getRange(2, 1, L.length, 1).setValues(L.map(r => [r[0]]));
@@ -273,13 +274,38 @@ function adicionar(itens) {
     if (!itens || !itens.length) return true;
     const sh = aba('lanc'), ini = sh.getLastRow() + 1;
     sh.getRange(ini, 8, itens.length, 1).setNumberFormat('@');
-    sh.getRange(ini, 1, itens.length, CAB.lanc.length).setValues(itens.map(i => [
-      i.id, dataDe(i.data), i.tipo === 'c' ? 'Contracheque' : i.tipo === 'r' ? 'Renda extra' : 'Gasto', i.desc, i.valor, i.tipo !== 'd' ? '' : (i.catNome || ''),
-      i.tipo !== 'd' ? '' : (FORMAS[i.forma] || ''), i.parc ? i.parc.i + '/' + i.parc.n : '', i.parc ? i.parc.g : '',
-      i.forma === 'cc' ? (MOT_CC[i.motcc] || '') : '', i.emerg ? 'Sim' : '',
-      i.split ? i.split.res : '', i.split ? i.split.saz : '', i.split ? i.split.liv : ''
-    ]));
+    sh.getRange(ini, 1, itens.length, CAB.lanc.length).setValues(itens.map(linhaLanc_));
     return true;
+  });
+}
+function linhaLanc_(i) {
+  return [
+    i.id, dataDe(i.data), i.tipo === 'c' ? 'Contracheque' : i.tipo === 'r' ? 'Renda extra' : 'Gasto', i.desc, i.valor, i.tipo !== 'd' ? '' : (i.catNome || ''),
+    i.tipo !== 'd' ? '' : (FORMAS[i.forma] || ''), i.parc ? i.parc.i + '/' + i.parc.n : '', i.parc ? i.parc.g : '',
+    i.tipo === 'd' && i.forma === 'cc' ? (MOT_CC[i.motcc] || '') : '', i.emerg ? 'Sim' : '',
+    i.split ? i.split.res : '', i.split ? i.split.saz : '', i.split ? i.split.liv : '',
+    i.conf ? 'Sim' : ''
+  ];
+}
+// edição de lançamentos (e "a conferir" marcado como certo): reescreve a linha de mesmo ID
+function atualizar(itens) {
+  return comTrava(() => {
+    if (!itens || !itens.length) return 0;
+    const sh = aba('lanc'), n = sh.getLastRow() - 1, onde = {};
+    if (n > 0) sh.getRange(2, 1, n, 1).getValues().forEach(([id], k) => { if (id) onde[String(id)] = k + 2; });
+    const novos = [];
+    itens.forEach(i => {
+      const r = onde[i.id];
+      if (!r) { novos.push(i); return; }
+      sh.getRange(r, 8).setNumberFormat('@');
+      sh.getRange(r, 1, 1, CAB.lanc.length).setValues([linhaLanc_(i)]);
+    });
+    if (novos.length) {
+      const ini = sh.getLastRow() + 1;
+      sh.getRange(ini, 8, novos.length, 1).setNumberFormat('@');
+      sh.getRange(ini, 1, novos.length, CAB.lanc.length).setValues(novos.map(linhaLanc_));
+    }
+    return itens.length;
   });
 }
 function excluir(ids) {
