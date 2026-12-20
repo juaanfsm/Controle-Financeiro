@@ -25,13 +25,13 @@ jobs:
       - uses: actions/checkout@v4
       - name: Conferir onde a chave foi salva
         env:
-          SEGREDO: ${{ secrets.APPS_SCRIPT_TOKEN != '' }}
+          SEGREDO: ${{ (secrets.APPS_SCRIPT_TOKEN || secrets.APP_SCRIPT_TOKEN) != '' }}
           VARIAVEL: ${{ vars.APPS_SCRIPT_TOKEN != '' }}
         run: |
-          echo "Segredo do repositório APPS_SCRIPT_TOKEN: $SEGREDO"
+          echo "Chave salva nos segredos do repositório: $SEGREDO"
           if [ "$VARIAVEL" = "true" ]; then echo "::warning::A chave foi salva como Variável. Salve como Secret (aba Secrets) e apague a variável."; fi
       - name: Publicar nos projetos do Apps Script
         env:
-          APPS_SCRIPT_TOKEN: ${{ secrets.APPS_SCRIPT_TOKEN }}
+          APPS_SCRIPT_TOKEN: ${{ secrets.APPS_SCRIPT_TOKEN || secrets.APP_SCRIPT_TOKEN }}
           COMMIT: ${{ github.sha }}
         run: python3 apps-script/publicar.py
