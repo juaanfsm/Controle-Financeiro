@@ -1,0 +1,30 @@
+name: Publicar no Apps Script
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'apps-script/Code.gs'
+      - 'apps-script/Index.html'
+      - 'apps-script/appsscript.json'
+      - 'apps-script/destinos.json'
+      - 'apps-script/publicar.py'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: apps-script
+  cancel-in-progress: false
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Publicar nos projetos do Apps Script
+        env:
+          APPS_SCRIPT_TOKEN: ${{ secrets.APPS_SCRIPT_TOKEN }}
+          COMMIT: ${{ github.sha }}
+        run: python3 apps-script/publicar.py

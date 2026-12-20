@@ -1,0 +1,16 @@
+{
+  "destinos": [
+    {
+      "nome": "Planilha do Juan",
+      "scriptId": "",
+      "deploymentId": "AKfycbwevUA8qebcBE62vta9t_NsTO_iVJhVyk_suHuppwECe5ta_iYYoWdiRFMFYT2SPEPnQg",
+      "manifesto": false
+    },
+    {
+      "nome": "Link compartilhado",
+      "scriptId": "",
+      "deploymentId": "",
+      "manifesto": true
+    }
+  ]
+}
