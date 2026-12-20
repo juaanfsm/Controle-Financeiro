@@ -464,6 +464,9 @@ a.strip:hover{background:var(--sideOn)}
 a.strip .vai{grid-row:1/3;grid-column:3;align-self:center;width:14px;height:14px;color:var(--mute);opacity:.6;transform:rotate(-90deg)}
 a.strip small{grid-column:1/3}
 .cardh{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:12px}
+.guia{list-style:none;margin:0;padding:0;display:grid;gap:14px}.guia li{display:flex;gap:12px;align-items:flex-start}.guia .gn{flex:0 0 28px;height:28px;border-radius:50%;background:var(--track);color:var(--ink);display:grid;place-items:center;font-weight:700;font-size:14px}.guia b{display:block}.guia li span:not(.gn){display:block;color:var(--mute);font-size:14px;margin-top:2px}
+.gcat{display:grid;gap:16px}@media(min-width:821px){.gcat{grid-template-columns:1fr 1fr}}.gc>b{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.gc>b .tag{margin-left:0;font-weight:500}.gc p{margin:4px 0 0}
+.faq{margin:0;display:grid;gap:12px}.faq dt{font-weight:600}.faq dd{margin:2px 0 0;color:var(--mute)}
 .cardh h2{margin:0}
 .cardh a{font-size:14px;color:var(--mute);white-space:nowrap}
 .cab-acao{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
@@ -530,7 +533,7 @@ aside nav .ns a.on{background:transparent;box-shadow:none}
 <symbol id="i-ticket" viewBox="0 0 24 24"><path d="M4 6h16v4a2 2 0 0 0 0 4v4H4v-4a2 2 0 0 0 0-4zM14 6v12"/></symbol>
 <symbol id="i-palette" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18c1 0 1.5-.8 1.5-1.5 0-1.2-1-1.5-1-2.5s.8-2 2-2H17a4 4 0 0 0 4-4c0-4.4-4-8-9-8z"/><path d="M7.5 11h.01M10 7.5h.01M14.5 7.5h.01"/></symbol>
 <symbol id="i-bag" viewBox="0 0 24 24"><path d="M5 8h14l-1 13H6zM9 8V6a3 3 0 0 1 6 0v2"/></symbol>
-<symbol id="i-med" viewBox="0 0 24 24"><path d="M9.5 3.5h5v6h6v5h-6v6h-5v-6h-6v-5h6z"/></symbol><symbol id="i-cap" viewBox="0 0 24 24"><path d="M2.5 9 12 4.5 21.5 9 12 13.5zM6.5 11v5c0 1.4 2.5 3 5.5 3s5.5-1.6 5.5-3v-5M21.5 9v5.5"/></symbol><symbol id="i-tag" viewBox="0 0 24 24"><path d="M3 12V4h8l10 10-8 8zM7.5 7.5h.01"/></symbol>
+<symbol id="i-med" viewBox="0 0 24 24"><path d="M9.5 3.5h5v6h6v5h-6v6h-5v-6h-6v-5h6z"/></symbol><symbol id="i-cap" viewBox="0 0 24 24"><path d="M2.5 9 12 4.5 21.5 9 12 13.5zM6.5 11v5c0 1.4 2.5 3 5.5 3s5.5-1.6 5.5-3v-5M21.5 9v5.5"/></symbol><symbol id="i-book" viewBox="0 0 24 24"><path d="M3 5.5c2.7-1 5.7-.8 9 1.2 3.3-2 6.3-2.2 9-1.2v13c-2.7-1-5.7-.8-9 1.2-3.3-2-6.3-2.2-9-1.2zM12 6.7v13"/></symbol><symbol id="i-tag" viewBox="0 0 24 24"><path d="M3 12V4h8l10 10-8 8zM7.5 7.5h.01"/></symbol>
 <symbol id="i-pix" viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></symbol>
 <symbol id="i-cash" viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="3"/></symbol>
 <symbol id="i-bank" viewBox="0 0 24 24"><path d="M3 10l9-6 9 6M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 21h18"/></symbol>
@@ -696,9 +699,9 @@ function icone(frac,ok,size,rot){
 function diasRestantes(ym){const n=ymNow();if(ym<n)return 0;if(ym>n)return diasNoMes(ym);return diasNoMes(ym)-new Date().getDate()+1}
 
 /* ---------- interface geral ---------- */
-const VIEWS=[['inicio','Início','home'],['lancamentos','Lançamentos','list'],['cartao','Cartão de crédito','card'],['planejar','Planejar','plan'],['fechamento','Fechar o mês','lock'],['ano','Visão do ano','cal'],['relatorios','Relatórios','chart'],['patrimonio','Patrimônio','gem'],['metas','Metas e salário','target']];
+const VIEWS=[['inicio','Início','home'],['lancamentos','Lançamentos','list'],['cartao','Cartão de crédito','card'],['planejar','Planejar','plan'],['fechamento','Fechar o mês','lock'],['ano','Visão do ano','cal'],['relatorios','Relatórios','chart'],['patrimonio','Patrimônio','gem'],['metas','Metas e salário','target'],['guia','Como categorizar','book']];
 const view=()=>VIEWS.some(v=>v[0]===S.view)?S.view:'inicio';
-const GRUPOS=[[null,['inicio','lancamentos','cartao']],['Planejamento',['planejar','metas','fechamento']],['Análises',['ano','relatorios','patrimonio']]];
+const GRUPOS=[[null,['inicio','lancamentos','cartao']],['Planejamento',['planejar','metas','fechamento']],['Análises',['ano','relatorios','patrimonio']],['Ajuda',['guia']]];
 const SUBS={planejar:[['passos','Primeiros passos'],['saude','Saúde financeira'],['reserva','Reserva'],['objetivos','Objetivos'],['anuais','Despesas do ano'],['dividas','Dívidas'],['5030','50/30/20'],['impulso','Contra o impulso']],
   metas:[['renda','Renda e poupança'],['fixos','Contas fixas'],['cats','Categorias'],['backup','Sua planilha']]};
 const subDe=id=>(S.sub&&S.sub[id]&&SUBS[id].some(x=>x[0]===S.sub[id]))?S.sub[id]:SUBS[id][0][0];
@@ -778,7 +781,7 @@ function render(){
   
   const chave=v+'|'+S.ym;if(S.ultTela!==chave){S.ultTela=chave;$('#main').classList.add('entra')}
   document.querySelectorAll('[data-nst]').forEach(b=>b.onclick=()=>{const id=b.dataset.nst,ni=b.closest('.ni'),ab=!ni.classList.contains('ab');S.subAb[id]=ab;ni.classList.toggle('ab',ab);b.setAttribute('aria-expanded',ab);ni.querySelectorAll('.ns a').forEach(a=>a.tabIndex=ab?0:-1)});
-  ({inicio:vInicio,lancamentos:vLanc,cartao:vCartao,planejar:vPlanejar,fechamento:vFech,ano:vAno,relatorios:vRel,patrimonio:vPatrim,metas:vMetas})[v]();
+  ({inicio:vInicio,lancamentos:vLanc,cartao:vCartao,planejar:vPlanejar,fechamento:vFech,ano:vAno,relatorios:vRel,patrimonio:vPatrim,metas:vMetas,guia:vGuia})[v]();
   passoBar();
 }
 /* ---------- saídas suaves, realce da barra inferior, seletor de mês ---------- */
@@ -1557,6 +1560,39 @@ function abrirImportar(){
   };
   prev();
 }
+/* ---------- guia: como categorizar os gastos ---------- */
+const GUIA={
+  alim:['Comida do dia a dia: mercado, padaria, feira, açougue, almoço do trabalho, lanche, delivery no lugar da comida de casa.','Bar ou restaurante para passear ou comemorar vai em Lazer.'],
+  transp:['Para se deslocar: combustível, Uber e 99, ônibus, pedágio, estacionamento, manutenção do carro.','IPVA, licenciamento e seguro do carro vão em Despesas do ano.'],
+  saude:['Farmácia, consulta, exame, dentista, psicólogo, óculos.','Plano de saúde tem valor fixo: cadastre em Contas fixas.'],
+  educ:['Livro, curso avulso, material de estudo, inscrição em prova, curso parcelado no cartão.','Mensalidade fixa da faculdade ou da pós vai em Contas fixas.'],
+  lazer:['Passeio e diversão: bar, restaurante fora da rotina, cinema, show, viagem, festa, ingresso.','Streaming que você paga todo mês vai em Contas fixas.'],
+  hobby:['O que você usa no seu hobby: material de desenho, instrumento, equipamento de esporte, jogos.',''],
+  compras:['Coisas para você ou para a casa: roupa, calçado, eletrônico, utensílio, decoração.','Presente para outra pessoa vai em Outros.'],
+  outros:['O que não cabe nas outras: presentes, doações, pet, tarifas, juros e IOF do banco ou do cartão.','Se Outros crescer muito, crie uma categoria nova em Metas.']
+};
+const DUVIDAS=[['Bar ou restaurante fora da rotina','Lazer. Comida do dia a dia é Alimentação.'],
+  ['Delivery','No lugar do almoço ou da janta de casa, Alimentação. Pedido especial para comemorar, Lazer.'],
+  ['Dividi a conta e mandei Pix para um amigo','Use a categoria do que foi pago: bar é Lazer, mercado é Alimentação.'],
+  ['Compra de mercado com produtos de limpeza','Tudo em Alimentação. Não precisa separar.'],
+  ['Remédio ou conserto que não dava para esperar','Saúde ou Transporte, e marque "Emergência". O fechamento do mês leva isso em conta.'],
+  ['Compra parcelada no cartão','A categoria do que você comprou. O app lança as próximas parcelas nos meses seguintes.'],
+  ['Juros, IOF e tarifas do banco ou do cartão','Outros. Vale olhar de perto: é dinheiro que dá para evitar.'],
+  ['Importei do banco e a categoria veio errada','Toque no lançamento e troque. Da próxima vez, o app usa a categoria que você escolheu para o mesmo nome.']];
+function vGuia(){
+  const p=P(),passo=(n,t,d)=>`<li><span class="gn" aria-hidden="true">${n}</span><div><b>${t}</b><span>${d}</span></div></li>`;
+  const chave=c=>GUIA[c.id]&&(!NOME_CAT[c.id]||NOME_CAT[c.id].test(semAc(c.nome)))?c.id:Object.keys(NOME_CAT).find(k=>NOME_CAT[k].test(semAc(c.nome)));
+  $('#main').innerHTML=`<h1 class="pt">Como categorizar os gastos</h1><p class="muted">Um guia rápido para lançar cada gasto no lugar certo. Assim os limites do mês e os relatórios mostram para onde o seu dinheiro vai.</p>
+  <section class="card"><h2>${I('list')} Antes de escolher a categoria</h2><ol class="guia">
+  ${passo(1,'O valor é o mesmo todo mês?','Cadastre em <a href="#metas:fixos">Contas fixas</a> e não lance: o app desconta sozinho. Exemplos: aluguel, luz, internet, plano de saúde, mensalidade da pós, academia, assinaturas.')}
+  ${passo(2,'Vem uma vez por ano?','Cadastre em <a href="#planejar:anuais">Despesas do ano</a>: o app separa um pouco por mês. Exemplos: IPVA, IPTU, seguro do carro, material escolar.')}
+  ${passo(3,'Não é gasto?','Não lance: pagamento da fatura do cartão, transferência entre suas contas e dinheiro guardado na poupança.')}
+  ${passo(4,'É um gasto do dia a dia?','Lance com a categoria do que você comprou, tanto faz se pagou no cartão, no Pix ou em dinheiro.')}</ol></section>
+  <section class="card"><h2>${I('check')} A pergunta que resolve quase tudo</h2><p style="margin:0">“Eu gastaria isso de qualquer jeito?” Se sim, é uma categoria <b>essencial</b>, como Alimentação, Transporte, Saúde e Educação. Se foi escolha, passeio ou comemoração, é <b>qualidade de vida</b>, como Lazer, Hobbies e Compras pessoais. Almoço do trabalho é Alimentação. Jantar num restaurante chique para comemorar é Lazer.</p></section>
+  <section class="card"><div class="cardh"><h2>${I('tag')} Suas categorias</h2><a href="#metas:cats">Ajustar</a></div><div class="gcat">
+  ${p.cats.map(c=>{const g=GUIA[chave(c)];return `<div class="gc"><b>${icCat(c.id)}<span>${esc(c.nome)}</span><span class="tag">${c.tipo==='ess'?'essencial':'qualidade de vida'}</span></b>${g?`<p>${g[0]}</p>${g[1]?`<p class="small muted">${g[1]}</p>`:''}`:'<p class="small muted">Categoria criada por você.</p>'}</div>`}).join('')}</div></section>
+  <section class="card"><h2>${I('search')} Dúvidas comuns</h2><dl class="faq">${DUVIDAS.map(([q,r])=>`<div><dt>${q}</dt><dd>${r}</dd></div>`).join('')}</dl></section>`;
+}
 /* ---------- planejar (CVM) ---------- */
 function custoVida(){
   const ms=[1,2,3].map(k=>addYM(ymNow(),-k)).filter(m=>itens(m).some(i=>!ENTRA(i.tipo))),c=calc(ymNow());
@@ -1699,7 +1735,7 @@ function vMetas(){
   <section class="card" data-secao="fixos"><h2>${I('home')} Contas fixas</h2><p class="small muted">Aluguel, contas da casa, internet, assinaturas, mensalidades. Marque as que são cobradas no cartão.</p>
   <div class="lin cab" aria-hidden="true"><span>Conta</span><span>Valor (R$)</span><span></span><span></span></div><div class="lista" id="mFix"></div>
   <button class="ghost" id="addFix" style="margin-top:10px">+ Adicionar conta fixa</button></section>
-  <section class="card" data-secao="cats"><h2>${I('sliders')} Divisão do que sobra</h2><p class="small muted">Quanto da margem livre (renda − fixos − poupança) vai para cada categoria. A soma deve dar 100%.</p>
+  <section class="card" data-secao="cats"><h2>${I('sliders')} Divisão do que sobra</h2><p class="small muted">Quanto da margem livre (renda − fixos − poupança) vai para cada categoria. A soma deve dar 100%. Em dúvida sobre onde lançar um gasto? Veja <a href="#guia">como categorizar</a>.</p>
   <div class="lin cat cab" aria-hidden="true"><span>Categoria</span><span>%</span><span style="text-align:right">Valor</span><span></span></div><div class="lista" id="mCat"></div>
   <p id="mSoma" class="small" style="margin-top:8px"></p><button class="ghost" id="addCat">+ Adicionar categoria</button></section>
   <div class="card cab-acao" id="mBarra"><button id="mSalvar">Salvar metas</button><button class="ghost" id="mDesc">Descartar alterações</button><span class="small muted" id="mMsg"></span></div>
