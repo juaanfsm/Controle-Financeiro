@@ -4,7 +4,8 @@
       "nome": "Planilha do Juan",
       "scriptId": "1AFXAijFTSS_39RVuxK0mJVhL0IX5U4slIa38w3FaEmwdoiLI2rydq4-d",
       "deploymentId": "AKfycbwevUA8qebcBE62vta9t_NsTO_iVJhVyk_suHuppwECe5ta_iYYoWdiRFMFYT2SPEPnQg",
-      "manifesto": false
+      "manifesto": false,
+      "acesso": "MYSELF"
     },
     {
       "nome": "Link compartilhado",

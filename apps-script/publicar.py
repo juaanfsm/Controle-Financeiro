@@ -60,9 +60,13 @@ def publicar(token, d, codigo, html, manifesto, descricao):
         arquivos.append({'name': 'Index', 'type': 'HTML', 'source': html})
     else:
         idx['source'] = html
+    man = next(f for f in arquivos if f['type'] == 'JSON')
     if d.get('manifesto'):
-        man = next(f for f in arquivos if f['type'] == 'JSON')
         man['source'] = manifesto
+    if d.get('acesso'):  # ex.: "MYSELF" (Somente eu); mantém o "Executar como" do projeto
+        m = json.loads(man['source'])
+        m.setdefault('webapp', {'executeAs': 'USER_DEPLOYING'})['access'] = d['acesso']
+        man['source'] = json.dumps(m, indent=2, ensure_ascii=False)
     pedir('PUT', API + sid + '/content', token, {'files': arquivos})
     versao = pedir('POST', API + sid + '/versions', token, {'description': descricao})['versionNumber']
     pedir('PUT', API + sid + '/deployments/' + dep, token, {'deploymentConfig': {
