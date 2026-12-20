@@ -530,7 +530,7 @@ aside nav .ns a.on{background:transparent;box-shadow:none}
 <symbol id="i-ticket" viewBox="0 0 24 24"><path d="M4 6h16v4a2 2 0 0 0 0 4v4H4v-4a2 2 0 0 0 0-4zM14 6v12"/></symbol>
 <symbol id="i-palette" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18c1 0 1.5-.8 1.5-1.5 0-1.2-1-1.5-1-2.5s.8-2 2-2H17a4 4 0 0 0 4-4c0-4.4-4-8-9-8z"/><path d="M7.5 11h.01M10 7.5h.01M14.5 7.5h.01"/></symbol>
 <symbol id="i-bag" viewBox="0 0 24 24"><path d="M5 8h14l-1 13H6zM9 8V6a3 3 0 0 1 6 0v2"/></symbol>
-<symbol id="i-tag" viewBox="0 0 24 24"><path d="M3 12V4h8l10 10-8 8zM7.5 7.5h.01"/></symbol>
+<symbol id="i-med" viewBox="0 0 24 24"><path d="M9.5 3.5h5v6h6v5h-6v6h-5v-6h-6v-5h6z"/></symbol><symbol id="i-cap" viewBox="0 0 24 24"><path d="M2.5 9 12 4.5 21.5 9 12 13.5zM6.5 11v5c0 1.4 2.5 3 5.5 3s5.5-1.6 5.5-3v-5M21.5 9v5.5"/></symbol><symbol id="i-tag" viewBox="0 0 24 24"><path d="M3 12V4h8l10 10-8 8zM7.5 7.5h.01"/></symbol>
 <symbol id="i-pix" viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></symbol>
 <symbol id="i-cash" viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="3"/></symbol>
 <symbol id="i-bank" viewBox="0 0 24 24"><path d="M3 10l9-6 9 6M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 21h18"/></symbol>
@@ -565,20 +565,22 @@ const pct=(a,b)=>b>0?Math.min(100,a/b*100):(a>0?100:0);
 const fmtIn=v=>v?R(v).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2}):'';
 document.addEventListener('input',e=>{const el=e.target;if(!el||el.inputMode!=='decimal')return;const d=el.value.replace(/\D/g,'').replace(/^0+/,'').slice(0,11);el.value=d?fmtIn(+d/100):'';try{el.setSelectionRange(el.value.length,el.value.length)}catch(x){}},true);
 
-const CATS=[['alim','Alimentação',35],['transp','Transporte do dia a dia',15],['lazer','Lazer',15],['hobby','Hobbies',10],['compras','Compras pessoais',15],['outros','Outros',10]];
+const CATS=[['alim','Alimentação',30],['transp','Transporte do dia a dia',15],['saude','Saúde',10],['educ','Educação',5],['lazer','Lazer',10],['hobby','Hobbies',10],['compras','Compras pessoais',10],['outros','Outros',10]];
+// categorias que chegaram depois: entram nos perfis antigos com 0% (a pessoa decide quanto da margem vai para elas)
+const CATS_NOVAS=[['saude','Saúde',/sa[uú]de|farm[aá]c|m[eé]dic|rem[eé]d/i],['educ','Educação',/educa|estud|curso|faculd|escola|p[oó]s.?gradu/i]],CATS_V=2;
 const sugPoup=r=>r<=2000?5:r<=4000?10:r<=8000?15:20;
 const faixa=r=>r<=2000?'até R$ 2 mil':r<=4000?'de R$ 2 mil a R$ 4 mil':r<=8000?'de R$ 4 mil a R$ 8 mil':'acima de R$ 8 mil';
 const FORMAS={pix:'Pix',deb:'Cartão de débito',conta:'Débito em conta',din:'Dinheiro',cc:'Cartão de crédito'};
 const MOT_CC={parc:'Parcelar compra planejada',emerg:'Emergência',saldo:'Faltou saldo na conta',comod:'Comodidade ou impulso',benef:'Pontos ou benefício',nd:'Não informado (importado)'};
 const EVITAVEL={saldo:1,comod:1};
 const MOT_EST={emerg:'Emergência (saúde, família)',imprev:'Imprevisto (casa, carro, conserto)',plan:'Compra planejada',evento:'Evento ou presente',impulso:'Compra por impulso',preco:'Preços subiram',outro:'Outro motivo'};
-const novoPerfil=nome=>normExtra({id:novoId(),nome,renda:0,poupPct:10,reserva:0,teto:0,cats:CATS.map(([id,nome,pct])=>({id,nome,pct})),fixos:[],fech:{},criado:hoje()});
+const novoPerfil=nome=>normExtra({id:novoId(),nome,renda:0,poupPct:10,reserva:0,teto:0,cats:CATS.map(([id,nome,pct])=>({id,nome,pct})),catsV:CATS_V,fixos:[],fech:{},criado:hoje()});
 
 const TEMAS=[['A','Azul','#3f6a96','#eef3f8'],['B','Menta','#1f8a63','#eef6f2'],['C','Grafite','#c8f169','#121417'],['D','Lavanda','#6c55c9','#f3f1fa'],['E','Oceano','#4cc3ff','#0e1726'],['F','Papel','#111418','#ffffff']];
 function aplicaTema(t){t=TEMAS.some(x=>x[0]===t)?t:'A';document.documentElement.dataset.tema=t;try{localStorage.setItem('mcf-tema',t)}catch(e){}}
 try{aplicaTema(localStorage.getItem('mcf-tema'))}catch(e){}
 const I=(n,cls)=>`<svg class="ic ${cls||''}" aria-hidden="true"><use href="#i-${n}"/></svg>`;
-const ICAT={alim:'food',transp:'car',lazer:'ticket',hobby:'palette',compras:'bag',outros:'tag'};
+const ICAT={alim:'food',transp:'car',saude:'med',educ:'cap',lazer:'ticket',hobby:'palette',compras:'bag',outros:'tag'};
 const icCat=id=>I(ICAT[id]||'tag');
 const IFORMA={pix:'pix',deb:'card',conta:'bank',din:'cash',cc:'card'};
 const MESES=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
@@ -590,7 +592,8 @@ function treme(el){if(!el)return;el.classList.remove('treme');void el.offsetWidt
 function normExtra(p){
   for(const k of['objetivos','anuais','dividas','espera','separados'])p[k]=Array.isArray(p[k])?p[k]:[];
   p.patrim=p.patrim&&typeof p.patrim==='object'?p.patrim:{};
-  p.cats.forEach(c=>{if(c.tipo!=='ess'&&c.tipo!=='qv')c.tipo=['alim','transp'].includes(c.id)?'ess':'qv'});
+  if((+p.catsV||0)<CATS_V){let n=0;CATS_NOVAS.forEach(([id,nome,re])=>{if(!p.cats.some(c=>c.id===id||re.test(c.nome))){const k=p.cats.findIndex(c=>c.id==='outros');p.cats.splice(k<0?p.cats.length:k,0,{id,nome,pct:0});n++}});p.catsV=CATS_V;if(n)Object.defineProperty(p,'_novas',{value:n,configurable:true})}
+  p.cats.forEach(c=>{if(c.tipo!=='ess'&&c.tipo!=='qv')c.tipo=['alim','transp','saude','educ'].includes(c.id)?'ess':'qv'});
   if(!(p.pausa>=0)||p.pausa==='')p.pausa=300;
   return p;
 }
@@ -623,6 +626,7 @@ async function boot(){
     d.itens.forEach(i=>{i.cat=i.tipo==='r'?'':(porNome[String(i.catNome||'').trim().toLowerCase()]||'outros');delete i.catNome;if(!i.parc)delete i.parc;if(!i.motcc)delete i.motcc;if(!i.conf)delete i.conf;guardaItem(i)});
     if(!p.nome)S.pid=null;
     S.mode='planilha';
+    if(p._novas){delete p._novas;if(p.nome)salvaPerfil()}
     try{google.script.url.getLocation(l=>{if(l.parameter&&l.parameter.v==='lancar'&&S.pid)abrirRapido()})}catch(e){}
     render();
   }catch(e){clearTimeout(demora);
@@ -857,7 +861,8 @@ function avisos(ym){
   if(!c.cheq&&rendaDo(ym)&&ym>=ymNow()&&ym<=addYM(ymNow(),1))a.push([`Quando o contracheque de ${esc(nomeMes(ym))} chegar, lance em <a href="#lancamentos">Lançamentos</a> (tipo Contracheque). Até lá, o app usa o salário base.`,'ok']);
   if(c.comp>0)a.push([`Este mês inclui <b>${brl(c.comp)}</b> de compensação por poupança abaixo da meta em meses anteriores.`]);
   if(p.teto>0&&c.cartao>p.teto)a.push([`O cartão passou do seu teto: <b>${brl(c.cartao)}</b> de ${brl(p.teto)}.`]);
-  c.cats.filter(x=>x.gasto>x.lim+0.005&&x.gasto>0).forEach(x=>a.push([`<b>${esc(x.nome)}</b> passou do limite em ${brl(x.gasto-x.lim)}.`]));
+  c.cats.filter(x=>x.gasto>x.lim+0.005&&x.gasto>0&&+x.pct>0).forEach(x=>a.push([`<b>${esc(x.nome)}</b> passou do limite em ${brl(x.gasto-x.lim)}.`]));
+  const sem=c.cats.filter(x=>!(+x.pct>0)&&x.id!=='outros');if(sem.length&&rendaDo(ym))a.push([`${sem.map(x=>'<b>'+esc(x.nome)+'</b>').join(' e ').replace(/<\/b> e <b>(?=.*<\/b> e )/g,'</b>, <b>')} ainda ${sem.length>1?'estão':'está'} sem parte da margem${sem.some(x=>x.gasto>0)?`: os gastos de ${sem.length>1?'cada uma':'lá'} contam no total do mês, mas sem limite próprio`:''}. <a href="#metas:cats">Definir em Metas</a>`]);
   if(c.emerg>0)a.push([`${brl(c.emerg)} deste mês foram marcados como emergência. Isso será considerado no fechamento.`,'ok']);
   const m=+ym.slice(5,7),prox=m%12+1;
   p.anuais.filter(d=>+d.mes===m||+d.mes===prox).forEach(d=>a.push([`<b>${esc(d.nome)}</b> vence em ${MESES[d.mes-1].toLowerCase()}: ${brl(d.valor)}. O app já separa ${brl(d.valor/12)} por mês para isso. <a href="#planejar:anuais">Ver despesas do ano</a>`,'ok']));
@@ -910,7 +915,7 @@ function vInicio(){
   </div></section>
   ${p.espera.length?`<section class="card" id="sec-espera"><h2>${I('clock')} Lista de espera de 24 h</h2><p class="small muted">Compras grandes por impulso que você decidiu pensar melhor.${p.desistiu?' Você já deixou de gastar <b>'+brl(p.desistiu)+'</b> assim.':''}</p>${esperaHTML()}</section>`:''}
   <div class="grid2"><section class="card"><div class="cardh"><h2>Quanto cada categoria ainda pode usar</h2><a href="#metas:cats">Ajustar %</a></div><div class="rows">
-  ${c.cats.map(x=>`<div class="row"><div class="t"><b style="display:flex;gap:8px;align-items:center">${icCat(x.id)}${esc(x.nome)}</b><span class="${x.resta<0?'neg':''}">${x.resta<0?'passou '+brl(-x.resta):'resta '+brl(x.resta)}</span></div>${barra(x.gasto,x.lim)}<div class="t" style="margin:4px 0 0"><span>${brl(x.gasto)} de ${brl(x.lim)}</span><span>${x.pct}% da margem</span></div></div>`).join('')}
+  ${c.cats.map(x=>`<div class="row"><div class="t"><b style="display:flex;gap:8px;align-items:center">${icCat(x.id)}${esc(x.nome)}</b><span class="${x.resta<0&&+x.pct>0?'neg':''}">${!(+x.pct>0)?(x.gasto?brl(x.gasto)+' gastos':'sem limite'):x.resta<0?'passou '+brl(-x.resta):'resta '+brl(x.resta)}</span></div>${+x.pct>0?barra(x.gasto,x.lim):''}<div class="t" style="margin:4px 0 0"><span>${+x.pct>0?brl(x.gasto)+' de '+brl(x.lim):'Ainda sem parte da margem'}</span><span>${+x.pct>0?x.pct+'% da margem':'<a href="#metas:cats">Definir %</a>'}</span></div></div>`).join('')}
   </div></section>
   <section class="card"><h2>Avisos</h2>${alertas.length?`<ul class="alerts">${alertas.map(([t,k])=>`<li class="${k||''}">${t}</li>`).join('')}</ul>`:'<p class="muted">Tudo dentro do planejado até agora.</p>'}
   <h3 style="margin-top:18px">Se o mês terminasse hoje</h3><p>Você pouparia <b>${brl(c.poupado)}</b> de uma meta de ${brl(c.meta)}.</p>
@@ -1266,13 +1271,16 @@ function vRel(){
 const PALAVRAS={alim:/mercado(?! ?livre| ?pago)|hipermerc|hiper\b|mercearia|gelat|99 ?food|supermerc|atacad|padaria|ifood|i food|restaur|lanch|pizz|a[çc]ougue|hortifr|rappi|burger|caf[eé]|sorvet|delivery|feira|bistr|churrasc|food/i,
   transp:/uber|blablacar|comuto|concebra|conectcar|ecovias|autoban|arteris|\b99|posto|combust|gasolin|shell|ipiranga|petrobr|estacion|metr[oô]|[oô]nibus|ped[aá]gio|sem parar|veloe|bilhete|cabify|taxi|t[aá]xi/i,
   lazer:/cinema|netflix|spotify|disney|prime video|amazon prime|youtub|hbo|max\b|bar\b|show|ingresso|steam|playstation|xbox|teatro|parque|viagem|hotel|airbnb/i,
+  saude:/farm[aá]cia|drogari|drogasil|droga ?raia|pague ?menos|panvel|consult[oó]rio|cl[ií]nica|laborat[oó]rio|exames?\b|dentist|odonto|hospital|unimed|amil\b|hapvida|ipasgo|sulam[eé]rica|bradesco sa[uú]de|plano de sa[uú]de|psic[oó]log|fisioter|[oó]tica|m[eé]dic|sa[uú]de/i,
+  educ:/faculdade|universidad|p[oó]s.?gradua|mba\b|escola|col[eé]gio|cursos?\b|curs\b|udemy|alura|coursera|duolingo|matr[ií]cula|apostila|ead\b|educa/i,
   hobby:/livrar|papelar|arte|instrument|m[uú]sica|kalunga|hobby|craft/i,
   compras:/loja|shopping|amazon|mercado ?livre|mercadolivre|magalu|magazine|shein|shopee|renner|riachuelo|c&a|americanas|aliexpress|centauro|netshoes|zara|roupa|cal[çc]ado/i};
+const NOME_CAT={alim:/aliment|comida|mercado/i,transp:/transp/i,saude:/saude/i,educ:/educa|estud/i,lazer:/lazer/i,hobby:/hobb/i,compras:/compra/i};
 function sugereCat(desc){
   const p=P(),d=String(desc||'').toLowerCase().replace(/\s+\d+\s*\/\s*\d+\s*$/,'').trim();
   for(const m of Object.values(S.months))if(m.pid===S.pid)for(const i of m.itens)if(!ENTRA(i.tipo)&&i.desc&&i.desc.toLowerCase().replace(/\s*\(\d+\/\d+\)$/,'').trim()===d&&p.cats.some(c=>c.id===i.cat))return i.cat;
   for(const c of p.cats)if(c.nome.length>3&&d.includes(c.nome.toLowerCase()))return c.id;
-  const t=semAc(d);for(const[k,re]of Object.entries(PALAVRAS))if(new RegExp('(?:^|[^a-z0-9])(?:'+re.source+')','i').test(t)&&p.cats.some(c=>c.id===k))return k;
+  const t=semAc(d);for(const[k,re]of Object.entries(PALAVRAS)){if(!new RegExp('(?:^|[^a-z0-9])(?:'+re.source+')','i').test(t))continue;const c=p.cats.find(c=>c.id===k)||p.cats.find(c=>NOME_CAT[k]&&NOME_CAT[k].test(semAc(c.nome)));if(c)return c.id}
   return p.cats.some(c=>c.id==='outros')?'outros':p.cats[0].id;
 }
 function lerData(s){
