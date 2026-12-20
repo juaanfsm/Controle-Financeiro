@@ -257,8 +257,11 @@ main{padding-bottom:100px}
 .cab>div{min-width:0}
 .cab h1{font-size:20px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cab p{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px!important}
-.saved{position:absolute;right:16px;bottom:4px;font-size:11px;line-height:1;pointer-events:none;transition:opacity .3s ease}
-.saved:empty{opacity:0}
+.cab>div{position:relative}
+.saved{position:absolute;left:0;right:0;top:100%;margin-top:3px;font-size:11px;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--mute);pointer-events:none;transition:opacity .35s ease,transform .45s var(--ease)}
+.saved:empty{opacity:0;transform:translateY(-3px)}
+.saved.pulsa::before{width:6px!important;height:6px!important;margin-right:5px!important;vertical-align:1px}
+@media(min-width:821px){.saved{top:auto;bottom:1px;margin:0;font-size:13px}.cab p{transition:opacity .3s ease}.cab>div:has(.saved:not(:empty)) p{opacity:0}}
 .tgl{display:inline-flex!important;width:44px;padding:0!important;justify-content:center;border-radius:50%;font-size:18px!important}
 .mes{background:var(--panel);border-color:var(--line);color:var(--ink);border-radius:22px;padding:0 14px;gap:8px;white-space:nowrap;flex:none;transition:background-color .25s ease,border-color .25s ease}
 .mes:hover{border-color:var(--btn)}
@@ -284,7 +287,6 @@ main{padding-bottom:100px}
  .mes{padding:0 12px;min-height:40px}
  .mes .lg{display:none}.mes .sm{display:inline-block}
  .rb{width:40px;min-height:40px}
- .saved{right:10px;bottom:3px}
  aside{transition:transform .6s var(--ease),box-shadow .6s ease!important}
  .veu{display:block!important;position:fixed;inset:0;background:#0006;z-index:15;opacity:0;pointer-events:none;transition:opacity .45s ease}
  .shell:not(.fechado) .veu{opacity:1;pointer-events:auto}
@@ -744,10 +746,9 @@ function render(){
   <div class="temas ${S.temasAb?'ab':''}" role="group" aria-label="Tema"><button class="tTgl" id="tTgl" aria-expanded="${!!S.temasAb}" aria-controls="tWrap">${I('palette')}<span>Tema</span><span class="tA">${esc((TEMAS.find(t=>t[0]===(P().tema||'A'))||TEMAS[0])[1])}</span>${I('chev','chev')}</button><div class="tWrap" id="tWrap"><div class="tg">${TEMAS.map(([k,n,c,b])=>`<button data-tema="${k}" aria-pressed="${(P().tema||'A')===k}" title="Tema ${n}"><i style="background:${c};--b2:${b}"></i>${n}</button>`).join('')}</div></div></div>
   <div class="pe"><a class="btn who" href="${esc(S.url)}" target="_blank" rel="noopener">Abrir planilha</a>${S.atalho?`<a class="btn who" href="${esc(S.atalho)}" target="_blank" rel="noopener" title="Abre a página certa para pôr o app na Tela de Início com o ícone da carteira">Atalho no iPhone</a>`:''}</div></div></aside><div class="veu" id="veu"></div>
   <div><header class="top" id="top"><button class="tgl" id="tgl" aria-label="Abrir o menu" aria-controls="menu" aria-expanded="${S.menu}">☰</button>
-  <div class="cab">${icone(st.frac,st.ok,44,st.txt)}<div><h1>Controle financeiro</h1><p>Olá, ${esc(P().nome)} · ${esc(st.txt)}</p></div></div>
+  <div class="cab">${icone(st.frac,st.ok,44,st.txt)}<div><h1>Controle financeiro</h1><p>Olá, ${esc(P().nome)} · ${esc(st.txt)}</p><span class="saved" id="salvo"></span></div></div>
   <button class="mes ${S.trocaMes?'troca':''}" id="bMes" aria-label="Escolher o mês: ${esc(nomeMes(S.ym))}" aria-haspopup="dialog">${I('cal')}<span class="lg">${esc(cap(nomeMes(S.ym)))}</span><span class="sm">${esc(MESES[+S.ym.slice(5,7)-1].slice(0,3)+(S.ym.slice(0,4)===ymNow().slice(0,4)?'':' '+S.ym.slice(2,4)))}</span></button>
-  <div class="rbs"><button class="rb" id="bBusca" aria-label="Buscar lançamentos">${I('search')}</button><button class="rb" id="bAvisos" aria-label="Avisos${nAv?' ('+nAv+')':''}">${I('bell')}${nAv?`<i class="badge">${nAv}</i>`:''}</button></div>
-  <span class="saved" id="salvo"></span></header>
+  <div class="rbs"><button class="rb" id="bBusca" aria-label="Buscar lançamentos">${I('search')}</button><button class="rb" id="bAvisos" aria-label="Avisos${nAv?' ('+nAv+')':''}">${I('bell')}${nAv?`<i class="badge">${nAv}</i>`:''}</button></div></header>
   <main id="main"></main></div></div><button class="fab" id="fab" aria-haspopup="menu" aria-expanded="false" aria-label="Lançar despesa ou receita">${I('plus')} Lançar</button>
   <nav class="dock" aria-label="Navegação principal">${'<span class="dind" id="dind" aria-hidden="true"></span>'+[['inicio','home','Início'],['lancamentos','list','Lançamentos'],['+','plus','Lançar'],['cartao','card','Cartão'],['planejar','plan','Planejar']].map(([k,ic,n])=>`<button data-dock="${k}" ${k==='+'?'aria-haspopup="menu" aria-expanded="false"':''} class="${k==='+'?'plus':k===v?'on':''}" aria-label="${n}" ${k===v?'aria-current="page"':''}>${I(ic)}${k==='+'?'':n}</button>`).join('')}</nav>`;
   $('#tgl').onclick=()=>menu(!S.menu);$('#veu').onclick=()=>menu(false);
