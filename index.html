@@ -7,18 +7,22 @@
 <meta name="apple-mobile-web-app-title" content="Finanças">
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="shortcut icon" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <style>
 body{margin:0;min-height:100vh;display:grid;place-items:center;background:#e9eff6;color:#23384f;font:17px/1.5 system-ui,sans-serif;padding:24px;box-sizing:border-box}
 main{max-width:420px;text-align:center}
-img{width:120px;height:120px}
+img{width:120px;height:120px;border-radius:27px}
+h1{font-size:24px;margin:12px 0 4px}
 a{display:inline-block;margin-top:16px;background:#3f6a96;color:#fff;text-decoration:none;padding:12px 22px;border-radius:10px;font-weight:600}
-ol{text-align:left}
+ol{text-align:left;padding-left:22px}
+li{margin:6px 0}
+.dica{font-size:14px;color:#5b6f86;text-align:left;background:#f6f9fc;border:1px solid #d6e0eb;border-radius:10px;padding:10px 12px}
 </style>
 </head>
 <body>
 <main>
-  <img src="carteira-completa-512.png" alt="">
+  <img src="apple-touch-icon.png" alt="">
   <h1>Controle financeiro</h1>
   <div id="msg"><p>Abrindo o app…</p></div>
   <a id="abrir" href="#">Abrir o app</a>
@@ -27,17 +31,27 @@ ol{text-align:left}
 // Cole aqui o "URL do app da Web" da sua implantação (termina em /exec):
 const APP = 'https://script.google.com/macros/s/AKfycbwevUA8qebcBE62vta9t_NsTO_iVJhVyk_suHuppwECe5ta_iYYoWdiRFMFYT2SPEPnQg/exec';
 
-const v = new URLSearchParams(location.search).get('v');
+const q = new URLSearchParams(location.search);
+const v = q.get('v');
 const destino = APP + (v ? '?v=' + encodeURIComponent(v) : '');
 document.getElementById('abrir').href = destino;
 
-if (location.hash === '#instalar') {
-  // Limpa o #instalar do endereço, para o atalho salvo abrir o app direto
-  history.replaceState(null, '', location.pathname + location.search);
+// iPhone/iPad no Safari: mostra o passo a passo em vez de pular direto para o Google.
+// Se a página pulasse, o atalho seria criado na página do Google, que não tem ícone (aparece só uma letra).
+const ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const doAtalho = navigator.standalone === true || q.get('app') === '1';
+
+if (location.hash === '#instalar' || (ios && !doAtalho)) {
+  // Marca o endereço com ?app=1: o atalho salvo a partir daqui abre o app direto.
+  q.set('app', '1');
+  history.replaceState(null, '', location.pathname + '?' + q.toString());
   document.getElementById('msg').innerHTML =
-    '<ol><li>Toque no botão Compartilhar do Safari.</li>' +
-    '<li>Escolha <b>Adicionar à Tela de Início</b>.</li>' +
-    '<li>Confirme. O atalho vai aparecer com a carteira.</li></ol>';
+    '<p>Para criar o atalho com a carteira, faça isto <b>nesta página</b>:</p>' +
+    '<ol><li>Toque no botão <b>Compartilhar</b> do Safari (quadrado com seta para cima). Se não aparecer, toque em <b>⋯</b> primeiro.</li>' +
+    '<li>Escolha <b>Adicionar à Tela de Início</b>. A carteira já aparece na prévia, com o nome <b>Finanças</b>.</li>' +
+    '<li>Toque em <b>Adicionar</b>.</li></ol>' +
+    '<p class="dica">Se já existe um atalho com a letra <b>C</b>, apague-o (segure o ícone › Remover). ' +
+    'Se o atalho novo pedir para entrar no Google toda vez, apague e crie de novo com a chave <b>Abrir como App Web</b> desligada.</p>';
 } else if (APP.indexOf('COLE_AQUI') === -1) {
   location.replace(destino);
 }

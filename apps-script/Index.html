@@ -465,7 +465,7 @@ function guardaItem(i){const ym=i.data.slice(0,7),id=mid(ym);(S.months[id]=S.mon
 async function boot(){
   try{
     const d=await api('carregar');
-    S.url=d.url;const p=normPerfil(d.perfil);S.profs={eu:p};S.pid='eu';S.months={};
+    S.url=d.url;S.atalho=d.atalho||'';const p=normPerfil(d.perfil);S.profs={eu:p};S.pid='eu';S.months={};
     const porNome=Object.fromEntries(p.cats.map(c=>[c.nome.toLowerCase(),c.id]));
     d.itens.forEach(i=>{i.cat=i.tipo==='r'?'':(porNome[String(i.catNome||'').trim().toLowerCase()]||'outros');delete i.catNome;if(!i.parc)delete i.parc;if(!i.motcc)delete i.motcc;guardaItem(i)});
     if(!p.nome)S.pid=null;
@@ -473,7 +473,7 @@ async function boot(){
     try{google.script.url.getLocation(l=>{if(l.parameter&&l.parameter.v==='lancar'&&S.pid)abrirRapido()})}catch(e){}
     render();
   }catch(e){
-    $('#root').innerHTML='<div class="login"><div class="l"><h1>Meu controle financeiro</h1><p>Não consegui ler a planilha: '+esc(e&&e.message||e)+'</p><p>Confira se o app foi publicado como “Executar como: eu” e recarregue.</p></div><div class="r"></div></div>';
+    $('#root').innerHTML='<div class="login"><div class="l"><h1>Controle financeiro</h1><p>Não consegui ler a planilha: '+esc(e&&e.message||e)+'</p><p>Confira se o app foi publicado como “Executar como: eu” e recarregue.</p></div><div class="r"></div></div>';
   }
 }
 
@@ -562,7 +562,7 @@ function render(){
   root.innerHTML=`<div class="shell ${S.menu?'':'fechado'}"><aside id="menu"><div class="in"><div class="brand">Controle de <span>${esc(P().nome)}</span></div>
   <nav>${VIEWS.map(([id,n,ic])=>`<a href="#${id}" class="${id===v?'on':''}" ${id===v?'aria-current="page"':''}>${I(ic)}${n}</a>`).join('')}</nav>
   <div class="temas ${S.temasAb?'ab':''}" role="group" aria-label="Tema"><button class="tTgl" id="tTgl" aria-expanded="${!!S.temasAb}" aria-controls="tWrap">${I('palette')}<span>Tema</span><span class="tA">${esc((TEMAS.find(t=>t[0]===(P().tema||'A'))||TEMAS[0])[1])}</span>${I('chev','chev')}</button><div class="tWrap" id="tWrap"><div class="tg">${TEMAS.map(([k,n,c,b])=>`<button data-tema="${k}" aria-pressed="${(P().tema||'A')===k}" title="Tema ${n}"><i style="background:${c};--b2:${b}"></i>${n}</button>`).join('')}</div></div></div>
-  <div class="pe"><a class="btn who" href="${esc(S.url)}" target="_blank" rel="noopener">Abrir planilha</a></div></div></aside><div class="veu" id="veu"></div>
+  <div class="pe"><a class="btn who" href="${esc(S.url)}" target="_blank" rel="noopener">Abrir planilha</a>${S.atalho?`<a class="btn who" href="${esc(S.atalho)}" target="_blank" rel="noopener" title="Abre a página certa para pôr o app na Tela de Início com o ícone da carteira">Atalho no iPhone</a>`:''}</div></div></aside><div class="veu" id="veu"></div>
   <div><header class="top" id="top"><button class="tgl" id="tgl" aria-label="Abrir o menu" aria-controls="menu" aria-expanded="${S.menu}">☰</button>
   <div class="cab">${icone(st.frac,st.ok,44,st.txt)}<div><h1>Controle financeiro</h1><p>Olá, ${esc(P().nome)} · ${esc(st.txt)}</p></div></div>
   <button class="mes ${S.trocaMes?'troca':''}" id="bMes" aria-label="Escolher o mês: ${esc(nomeMes(S.ym))}" aria-haspopup="dialog">${I('cal')}<span class="lg">${esc(cap(nomeMes(S.ym)))}</span><span class="sm">${esc(MESES[+S.ym.slice(5,7)-1].slice(0,3)+(S.ym.slice(0,4)===ymNow().slice(0,4)?'':' '+S.ym.slice(2,4)))}</span></button>

@@ -70,6 +70,20 @@ function comIconeDaAba_(saida) {
   return saida;
 }
 
+// Atalho do iPhone (Tela de Início): o Apps Script não consegue mandar o ícone para o iPhone, então o atalho
+// é criado a partir da página do GitHub Pages, que tem o ícone e abre o app. O botão "Atalho no iPhone"
+// do menu lateral abre essa página. Quem usar uma cópia: troque pelo link da SUA página, ou deixe '' para esconder
+// o botão. Também dá para trocar em Configurações do projeto › Propriedades do script › ATALHO_URL.
+const ATALHO = 'https://juaanfsm.github.io/Controle-Financeiro/#instalar';
+function atalho_() {
+  try {
+    const url = String(PropertiesService.getScriptProperties().getProperty('ATALHO_URL') || ATALHO).trim();
+    return /^https:\/\/[^\s"'<>]+$/i.test(url) ? url : '';
+  } catch (e) {
+    return '';
+  }
+}
+
 function doGet() {
   return comIconeDaAba_(HtmlService.createHtmlOutputFromFile('Index')
     .setTitle('Controle financeiro')
@@ -177,7 +191,8 @@ function carregar() {
       rendas: linhas('renda').filter(r => r[0] !== '' && r[1] !== '').map(r => ({ desde: /^in/i.test(String(r[0])) ? '0000-00' : mesDe(r[0]), valor: numero(r[1]) })).filter(r => /^\d{4}-\d{2}$/.test(r.desde))
     },
     itens: itens.filter(i => /^\d{4}-\d{2}-\d{2}$/.test(i.data)),
-    url: ss().getUrl()
+    url: ss().getUrl(),
+    atalho: atalho_()
   };
 }
 

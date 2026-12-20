@@ -39,9 +39,17 @@ Faça isto **na sua cópia**, em Extensões › Apps Script:
 2. Em "Selecione o tipo", escolha **App da Web**.
 3. Em **Executar como**, escolha **Eu**. Em **Quem pode acessar**, escolha **Somente eu**.
 4. Clique em **Implantar**, autorize de novo se ele pedir e copie o **URL do app da Web** (termina em `/exec`).
-5. Abra esse link no celular, já logado na sua conta Google, e use **Adicionar à tela inicial**.
+5. Abra esse link no celular, já logado na sua conta Google, para conferir que funciona.
 
-**Atalho para lançar rápido:** salve também o link terminado em `/exec?v=lancar`. Ele já abre direto no lançamento.
+**Ícone no iPhone (Tela de Início):** não crie o atalho a partir do link `/exec`. A página do Google não manda ícone para o iPhone, e o atalho fica só com uma letra. Crie a partir da página do GitHub Pages, que tem a carteira:
+
+1. No app, abra o menu ☰ e toque em **Atalho no iPhone** (ou abra `https://juaanfsm.github.io/Controle-Financeiro/` no Safari).
+2. Na página que abre, toque em **Compartilhar › Adicionar à Tela de Início**. A prévia já mostra a carteira e o nome **Finanças**.
+3. Se aparecer a chave **Abrir como App Web** e o atalho pedir login do Google toda vez, crie de novo com a chave desligada.
+
+Quem usar uma cópia precisa da própria página (o arquivo `index.html` do repositório, com o seu link `/exec` na linha `const APP`). No Code.gs, troque `ATALHO` pelo link da sua página, ou deixe `''` para esconder o botão.
+
+**Atalho para lançar rápido:** use o link terminado em `/exec?v=lancar`, ou `https://juaanfsm.github.io/Controle-Financeiro/?v=lancar` no iPhone (com a carteira). Ele já abre direto no lançamento.
 
 No computador, você também pode abrir o app pelo menu **Controle financeiro › Abrir o app aqui**, dentro da própria planilha.
 
