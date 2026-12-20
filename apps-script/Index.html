@@ -120,11 +120,25 @@ td.r,th.r{text-align:right}
 .kpi{background:var(--panel);border-radius:10px;padding:14px 16px}
 .kpi small{color:var(--mute);font-size:13px;display:block}
 .kpi b{font:700 26px var(--fh)}
-.login{min-height:100vh;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
-@media(max-width:820px){.login{grid-template-columns:minmax(0,1fr)}}
-.login .l{background:var(--dark);color:#fff;padding:48px 32px;display:flex;flex-direction:column;justify-content:center;gap:18px}
-.login .l p{color:#e3ecf5;max-width:46ch}
-.login .r{padding:48px 32px;display:flex;flex-direction:column;justify-content:center;gap:16px;max-width:560px}
+.login{min-height:100vh;min-height:100dvh;display:grid;place-items:center;padding:32px 18px calc(32px + env(safe-area-inset-bottom));background:var(--bg)}
+.login .lg{width:100%;max-width:420px;display:flex;flex-direction:column;gap:20px}
+.login .lg>*{animation:telaIn .5s var(--ease) both}
+.login .lg>:nth-child(2){animation-delay:.07s}.login .lg>:nth-child(3){animation-delay:.14s}.login .lg>:nth-child(4){animation-delay:.2s}
+.lgTop{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px}
+.lgTop svg{filter:drop-shadow(0 6px 14px rgb(20 40 70/.18))}
+.lgTop h1{font:700 26px/1.15 var(--fh);margin:12px 0 0;letter-spacing:-.01em}
+.lgTop p{color:var(--mute);margin:0;max-width:32ch;font-size:15px;line-height:1.45}
+.lgCard{margin:0;padding:22px;display:flex;flex-direction:column;gap:14px;border:1px solid var(--line);box-shadow:0 10px 30px rgb(20 40 70/.06)}
+.lgCard h2{font:600 17px var(--fh);margin:0}
+.lgCard form{display:flex;flex-direction:column;gap:12px}
+.lgCard .lgOk{width:100%;justify-content:center;min-height:48px;font-size:16px;border-radius:10px}
+.lgCard .ghost{width:100%;justify-content:center}
+.lgPts{list-style:none;margin:0;padding:0 6px;display:flex;flex-direction:column;gap:12px}
+.lgPts li{display:flex;gap:12px;align-items:flex-start;color:var(--mute);font-size:14px;line-height:1.45}
+.lgPts .ic{color:var(--fill);opacity:1;margin-top:1px}
+.lgPts b{color:var(--ink);font-weight:600}
+.login .mode{text-align:center;margin:0;font-size:12.5px;line-height:1.5;padding:0 8px}
+@media(prefers-reduced-motion:reduce){.login .lg>*{animation:none}}
 .plist{display:flex;flex-direction:column;gap:8px}
 .plist button{justify-content:space-between;background:var(--panel);color:var(--ink);border-color:var(--line);min-height:56px;font-size:17px}
 .diagram{display:flex;height:46px;border-radius:8px;overflow:hidden;margin:8px 0 6px}
@@ -637,19 +651,22 @@ function abrirAvisos(){
   ${l.length?`<ul class="alerts">${l.map(([t,k])=>`<li class="${k||''}">${t}</li>`).join('')}</ul>`:'<p class="muted">Tudo dentro do planejado até agora.</p>'}`);
   sh.querySelectorAll('a[href^="#"]').forEach(a=>a.addEventListener('click',fecharFolha));
 }
-const modoTxt=()=>'Seus dados ficam na <b>sua planilha do Google</b>. Você pode abrir e conferir tudo nas abas da planilha.';
+const modoTxt=()=>'Seus dados ficam na <b>sua planilha do Google</b>, no seu Drive. Você pode abrir e conferir tudo nas abas da planilha.';
 
 /* ---------- login ---------- */
 function telaLogin(){
-  return `<div class="login"><div class="l"><h1>Meu controle financeiro</h1>
-  <p>Defina quanto da sua renda vai para contas fixas, poupança e cada tipo de gasto. O app calcula quanto você ainda pode gastar no mês, acompanha o cartão de crédito e, no fim do mês, mostra se você poupou o planejado.</p>
-  <div class="diagram" aria-label="Exemplo de divisão da renda"><div style="flex:45;background:#56606a">Contas fixas</div><div style="flex:12;background:#e8251a">Poupança</div><div style="flex:43;background:#8d99a3">Gastos do mês</div></div>
-  <p class="small">Esta planilha é só sua. Para outra pessoa usar, ela faz uma cópia da planilha.</p></div>
-  <div class="r"><h2>Bem-vindo</h2>
+  return `<div class="login"><div class="lg">
+  <div class="lgTop">${icone(1,true,76,'Controle financeiro')}<h1>Controle financeiro</h1><p>Planeje o mês, acompanhe o cartão e veja quanto ainda dá para gastar.</p></div>
+  <div class="card lgCard"><h2>Bem-vindo!</h2>
   <form id="fNovo"><label>Como você se chama?<input id="novoNome" maxlength="40" autocomplete="given-name" placeholder="Seu nome" required></label>
-  <div style="margin-top:10px"><button>Começar</button></div></form>
+  <button class="lgOk">Começar</button></form></div>
+  ${loginPts()}
   <p class="mode">${modoTxt()}</p></div></div>`;
 }
+const loginPts=()=>`<ul class="lgPts">
+  <li>${I('sliders')}<span><b>Limite do mês</b> calculado depois das contas fixas e da poupança.</span></li>
+  <li>${I('card')}<span><b>Cartão sob controle</b>, com teto e o motivo de cada uso.</span></li>
+  <li>${I('target')}<span><b>Meta de poupança</b> com aviso e compensação nos meses seguintes.</span></li></ul>`;
 function ligaLogin(){
   $('#fNovo').onsubmit=e=>{e.preventDefault();const n=$('#novoNome').value.trim();if(!n)return;
     const p=S.profs.eu||novoPerfil(n);p.id='eu';p.nome=n;p.criado=p.criado||hoje();S.profs={eu:normPerfil(p)};S.pid='eu';salvaPerfil();S.ym=ymNow();S.view='metas';render()};
