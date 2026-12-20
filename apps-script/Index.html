@@ -1244,6 +1244,7 @@ function vFech(){
 }
 
 /* ---------- relatórios ---------- */
+const pc=v=>v>0&&v<1?'menos de 1%':Math.round(v)+'%';
 function vRel(){
   const p=P(),ini=[(p.criado||hoje()).slice(0,7),...mesesDoPerfil()].sort()[0],meses=Array.from({length:6},(_,i)=>addYM(S.ym,i-5)).filter(m=>m>=ini);
   const dados=meses.map(ym=>{const c=calc(ym);const f=p.fech[ym];return{ym,c,f,poup:f?f.poupado:c.poupado,meta:f?f.meta:c.meta}});
@@ -1264,9 +1265,12 @@ function vRel(){
   <section class="card"><h2>Cartão de crédito por mês</h2><div class="rows">
   ${dados.map(d=>`<div class="row"><div class="t"><b>${esc(cap(nomeMes(d.ym,1)))}</b><span class="${p.teto&&d.c.cartao>p.teto?'neg':''}">${brl(d.c.cartao)}</span></div><div class="bar" style="height:14px"><i class="${p.teto&&d.c.cartao>p.teto?'over':''}" style="width:${d.c.cartao/maxC*100}%"></i>${p.teto?`<span style="position:absolute;top:-2px;bottom:-2px;width:2px;background:var(--ink);left:${p.teto/maxC*100}%"></span>`:''}</div></div>`).join('')}
   </div>${p.teto?'<p class="small muted" style="margin-top:10px">A linha fina marca seu teto de '+brl(p.teto)+'.</p>':''}</section>
-  <section class="card"><h2>Gastos por categoria em ${esc(nomeMes(S.ym))}</h2><div class="rows">
-  ${c.cats.map(x=>`<div class="row"><div class="t"><b>${esc(x.nome)}</b><span class="${x.gasto>x.lim+0.005?'neg':''}">${brl(x.gasto)} de ${brl(x.lim)}</span></div><div class="bar" style="height:14px"><i class="${x.gasto>x.lim+0.005?'over':''}" style="width:${x.gasto/maxCat*100}%"></i><span style="position:absolute;top:-2px;bottom:-2px;width:2px;background:var(--ink);left:${x.lim/maxCat*100}%"></span></div></div>`).join('')}
-  </div></section>
+  <section class="card"><h2>Gastos por categoria em ${esc(nomeMes(S.ym))}</h2>
+  <p class="small muted" style="margin:-4px 0 12px">${c.gastoVar?`Gastos do dia a dia: <b>${brl(c.gastoVar)}</b>${c.margem?`, ${pc(c.gastoVar/c.margem*100)} do orçamento livre de ${brl(c.margem)}`:''}. O percentual de cada categoria é a parte desse total. A meta é a divisão que você definiu em <a href="#metas:cats">Metas</a>. Contas fixas e poupança ficam fora desta conta.`:`Nenhum gasto do dia a dia lançado em ${esc(nomeMes(S.ym))} ainda. A meta é a divisão que você definiu em <a href="#metas:cats">Metas</a>.`}</p><div class="rows">
+  ${c.cats.slice().sort((a,b)=>b.gasto-a.gasto).map(x=>{const sh=c.gastoVar?x.gasto/c.gastoVar*100:0,meta=+x.pct||0,acima=meta>0&&Math.round(sh)>meta;
+    return `<div class="row"><div class="t"><b style="display:flex;gap:8px;align-items:center">${icCat(x.id)}${esc(x.nome)}</b><span>${brl(x.gasto)}</span></div><div class="bar" style="height:14px"><i class="${x.gasto>x.lim+0.005&&meta>0?'over':''}" style="width:${x.gasto/maxCat*100}%"></i>${meta>0?`<span style="position:absolute;top:-2px;bottom:-2px;width:2px;background:var(--ink);left:${x.lim/maxCat*100}%"></span>`:''}</div>
+    <div class="t" style="margin:4px 0 0"><span><b class="${acima?'neg':''}">${pc(sh)}</b> dos gastos do mês</span><span class="${acima?'neg':''}">${meta>0?`meta ${meta}%${acima?', acima':''}`:'sem meta · <a href="#metas:cats">definir</a>'}</span></div></div>`}).join('')}
+  </div><p class="small muted" style="margin-top:10px">A linha fina marca o limite em reais de cada categoria (a meta aplicada ao seu orçamento do mês).</p></section>
   <section class="card"><h2>Por que os limites estouraram</h2>${Object.keys(cont).length?`<div class="rows">${Object.entries(cont).sort((a,b)=>b[1]-a[1]).map(([k,n])=>`<div class="row"><div class="t"><b>${esc(MOT_EST[k]||k)}</b><span>${n}x</span></div><div class="bar"><i style="width:${n/Math.max(...Object.values(cont))*100}%"></i></div></div>`).join('')}</div>`:'<p class="muted">Ainda sem estouros registrados nos fechamentos.</p>'}</section></div>`;
 }
 
