@@ -23,6 +23,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Conferir onde a chave foi salva
+        env:
+          SEGREDO: ${{ secrets.APPS_SCRIPT_TOKEN != '' }}
+          VARIAVEL: ${{ vars.APPS_SCRIPT_TOKEN != '' }}
+        run: |
+          echo "Segredo do repositório APPS_SCRIPT_TOKEN: $SEGREDO"
+          if [ "$VARIAVEL" = "true" ]; then echo "::warning::A chave foi salva como Variável. Salve como Secret (aba Secrets) e apague a variável."; fi
       - name: Publicar nos projetos do Apps Script
         env:
           APPS_SCRIPT_TOKEN: ${{ secrets.APPS_SCRIPT_TOKEN }}
