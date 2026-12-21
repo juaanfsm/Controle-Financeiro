@@ -145,6 +145,7 @@ td.r,th.r{text-align:right}
 .diagram div{display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;color:#fff;white-space:nowrap;overflow:hidden;padding:0 4px}
 .legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--mute)}
 .legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.legend.lista{display:grid;gap:8px;font-size:14px;margin-top:10px}.legend.lista span{display:flex;align-items:center}.legend.lista i{flex:none;margin-right:8px}.legend.lista b{margin-left:auto;padding-left:10px;color:var(--ink);font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}.legend.lista small{display:inline-block;min-width:3.2em;text-align:right;color:var(--mute);font-weight:500;font-size:13px}
 .mode{font-size:13px;color:var(--mute);margin-top:24px}
 .mode b{color:var(--ink)}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--dark);color:#fff;border-radius:10px;padding:8px 8px 8px 16px;display:flex;gap:10px;align-items:center;box-shadow:0 6px 24px #0005;z-index:9;max-width:calc(100% - 32px)}
@@ -1815,8 +1816,10 @@ function vMetas(){
     $('#mSug').innerHTML=r?`Para a faixa de renda ${faixa(r)}, uma boa meta inicial é <b>${s}%</b> (${brl(r*s/100)} por mês). ${D.poupPct!==s?'<button class="link" id="usaSug">Usar '+s+'%</button>':''}`:'Informe sua renda para ver a sugestão de poupança.';
     if($('#usaSug'))$('#usaSug').onclick=()=>{$('#mPoup').value=s;prev()};
     const t=r||1,w=v=>Math.max(0,v/t*100);
-    $('#mDiv').innerHTML=r?`<div class="diagram"><div style="flex:0 0 ${w(fx)}%;background:#6f88a3">Fixos</div><div style="flex:0 0 ${w(po)}%;background:#3f6a96">Poupança</div><div style="flex:1;background:#9fb7cf">Livre</div></div>
-    <div class="legend"><span><i style="background:#6f88a3"></i>Fixos ${brl(fx)} (${Math.round(w(fx))}%)</span><span><i style="background:#3f6a96"></i>Poupança ${brl(po)}</span><span><i style="background:#9fb7cf"></i>Livre ${brl(mg)}</span></div>
+    // dentro da barra só o percentual, e só quando cabe; nomes e valores ficam na lista abaixo
+    const pp=v=>Math.round(w(v))+'%',rot=v=>w(v)>=11?pp(v):'',PART=[['Contas fixas',fx,'#6f88a3','#fff'],['Poupança',po,'#3f6a96','#fff'],['Livre para gastar',mg,'#9fb7cf','#1d3247']];
+    $('#mDiv').innerHTML=r?`<div class="diagram" aria-hidden="true">${PART.map(([,v,c,t],k)=>`<div style="${k===2?'flex:1 1 0':`flex:0 0 ${w(v)}%`};background:${c};color:${t}">${rot(v)}</div>`).join('')}</div>
+    <div class="legend lista">${PART.map(([n,v,c])=>`<span><i style="background:${c}"></i>${n}<b>${brl(v)}<small>${pp(v)}</small></b></span>`).join('')}</div>
     ${fx+po>r?'<p class="neg" style="margin-top:10px">As contas fixas mais a poupança passam da sua renda. Reveja os valores.</p>':`<p style="margin-top:10px">Sobram <b>${brl(mg)}</b> por mês para alimentação, lazer, hobbies e outros gastos.</p>`}`:'<p class="muted">Preencha sua renda e as contas fixas para ver a divisão.</p>';
     D.cats.forEach((c,i)=>{const el=document.querySelector(`[data-cv="${i}"]`);if(el)el.textContent=brl(mg*c.pct/100)});
     const soma=D.cats.reduce((a,c)=>a+(+c.pct||0),0);
