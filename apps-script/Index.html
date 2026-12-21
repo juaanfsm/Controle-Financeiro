@@ -1130,20 +1130,22 @@ function atualizaItens(l){
 }
 function abrirEditar(id){
   const p=P(),it=todosItens().find(i=>i.id===id);if(!it)return;
-  const parc=!!it.parc,op=(o,v)=>Object.entries(o).map(([k,n])=>`<option value="${esc(k)}" ${k===v?'selected':''}>${esc(n)}</option>`).join('');
+  const parc=!!it.parc,s0=it.split,tot0=s0?(+s0.res||0)+(+s0.saz||0)+(+s0.liv||0):0,ps0=tot0>0?(+s0.saz||0)/tot0*100:0,gu0=tot0>0?Math.round(((+s0.res||0)+(+s0.saz||0))/tot0*100):80,op=(o,v)=>Object.entries(o).map(([k,n])=>`<option value="${esc(k)}" ${k===v?'selected':''}>${esc(n)}</option>`).join('');
   const sh=abrirFolha(`<div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">Editar lançamento</h2><button class="link" data-fx>Fechar</button></div>
   ${it.conf?'<p class="small muted" style="margin:0">Veio de uma importação. Corrija o que precisar e salve, ou toque em <b>Está certo</b>.</p>':''}
   <form id="eF" style="display:grid;gap:12px">
-  ${parc?`<p class="small" style="margin:0"><b>${esc(it.desc)}</b> · ${brl(it.valor)}<br><span class="muted">Compra parcelada: a categoria vale para todas as parcelas. Para mudar valor ou parcelas, exclua e lance de novo.</span></p>`:`
+  ${parc?`<p class="small muted" style="margin:0">Compra parcelada em ${it.parc.n}x (esta é a ${it.parc.i}ª). Nome, valor e categoria valem para todas as parcelas. Para mudar a data ou o número de parcelas, exclua e lance de novo.</p>
+  <div class="fgrid" style="margin:0"><label>Descrição<input id="eDesc" maxlength="70" value="${esc(it.desc.replace(/\s*\(\d+\/\d+\)$/,''))}" required></label><label>Valor de cada parcela (R$)<input id="eValor" inputmode="decimal" value="${esc(fmtIn(it.valor))}" required></label></div>`:`
   <label>Tipo<select id="eTipo">${op({d:'Gasto',c:'Contracheque',r:'Renda extra'},it.tipo)}</select></label>
   <div class="fgrid" style="margin:0"><label>Data<input type="date" id="eData" value="${esc(it.data)}" required></label><label>Valor (R$)<input id="eValor" inputmode="decimal" value="${esc(fmtIn(it.valor))}" required></label></div>
-  <label>Descrição<input id="eDesc" maxlength="80" value="${esc(it.desc)}" required></label>`}
+  <label>Descrição<input id="eDesc" maxlength="80" value="${esc(it.desc)}" required></label>
+  <label id="eGuW">${it.tipo==='c'?'Quanto guardar do extra (%)':'Quanto guardar desta renda (%)'}<input id="eGu" type="number" min="0" max="100" step="5" value="${gu0}"></label>`}
   <div id="eDesp" style="display:grid;gap:12px"><div class="fgrid" style="margin:0"><label>Categoria<select id="eCat">${op(Object.fromEntries(p.cats.map(c=>[c.id,c.nome])),it.cat||'outros')}${optNovaCat()}</select></label>${parc?'':`<label>Como pagou<select id="eForma">${op(FORMAS,it.forma||'pix')}</select></label>`}</div>
-  ${parc?'':`<label id="eMotW">Por que no cartão?<select id="eMot">${op(MOT_CC,it.motcc||'nd')}</select></label>`}
+  ${parc&&it.forma!=='cc'?'':`<label id="eMotW">Por que no cartão?<select id="eMot">${op(MOT_CC,it.motcc||'nd')}</select></label>`}
   <label class="chk"><input type="checkbox" id="eEm" ${it.emerg?'checked':''}> Foi uma emergência ou imprevisto</label></div>
   <p class="small neg" id="eErr" style="margin:0" hidden></p>
   <div style="display:flex;gap:10px;flex-wrap:wrap"><button id="eOk" style="flex:1 1 160px;min-height:50px;justify-content:center">${I('check')} Salvar</button>${it.conf?`<button type="button" class="ghost" id="eConf" style="flex:1 1 120px;justify-content:center">Está certo</button>`:''}<button type="button" class="ghost" id="eDel" style="justify-content:center">${I('trash')} Excluir</button></div></form>`);
-  const sync=()=>{const t=$('#eTipo')?$('#eTipo').value:'d';$('#eDesp').hidden=t!=='d';if($('#eMotW'))$('#eMotW').hidden=$('#eForma').value!=='cc'};
+  const sync=()=>{const t=$('#eTipo')?$('#eTipo').value:'d';$('#eDesp').hidden=t!=='d';if($('#eGuW')){$('#eGuW').hidden=t==='d';$('#eGuW').firstChild.textContent=t==='c'?'Quanto guardar do extra (%)':'Quanto guardar desta renda (%)'}if($('#eMotW'))$('#eMotW').hidden=($('#eForma')?$('#eForma').value:it.forma)!=='cc'};
   sh.querySelectorAll('#eTipo,#eForma').forEach(x=>x.onchange=sync);sync();ligaNovaCat($('#eCat'));
   const fim=(novos,msg)=>{atualizaItens(novos);fecharFolha();vibra();
     const t=()=>toast(msg,'Desfazer',()=>{atualizaItens(antes);render()});
@@ -1153,20 +1155,38 @@ function abrirEditar(id){
   let antes=[it];
   $('#eF').onsubmit=e=>{
     e.preventDefault();
-    if(parc){antes=todosItens().filter(i=>i.parc&&i.parc.g===it.parc.g);fim(antes.map(i=>{const n={...i,cat:$('#eCat').value};if($('#eEm').checked)n.emerg=true;else delete n.emerg;delete n.conf;return n}),antes.length>1?'Categoria trocada em '+antes.length+' parcelas.':'Lançamento atualizado.');return}
+    if(parc){const v=num($('#eValor').value),desc=$('#eDesc').value.trim();if(!v||!desc){treme(!v?$('#eValor'):$('#eDesc'));$('#eErr').textContent='Preencha o valor e a descrição.';$('#eErr').hidden=false;return}
+      antes=todosItens().filter(i=>i.parc&&i.parc.g===it.parc.g);
+      fim(antes.map(i=>{const n={...i,cat:$('#eCat').value,valor:R(v),desc:desc+` (${i.parc.i}/${i.parc.n})`};if($('#eMot')&&n.forma==='cc')n.motcc=$('#eMot').value;if($('#eEm').checked)n.emerg=true;else delete n.emerg;delete n.conf;return n}),antes.length>1?antes.length+' parcelas atualizadas.':'Lançamento atualizado.');return}
     const v=num($('#eValor').value),data=$('#eData').value,desc=$('#eDesc').value.trim(),tipo=$('#eTipo').value,err=$('#eErr');
     if(!v||!data||!desc){treme(!v?$('#eValor'):!data?$('#eData'):$('#eDesc'));err.textContent='Preencha data, valor e descrição.';err.hidden=false;return}
     if(tipo==='c'&&itens(data.slice(0,7)).some(i=>i.tipo==='c'&&i.id!==it.id)){err.textContent='Já existe um contracheque em '+nomeMes(data.slice(0,7))+'. O app usa só um por mês: exclua o outro antes.';err.hidden=false;treme($('#eTipo'));return}
     const n={...it,tipo,data,valor:R(v),desc};delete n.conf;
     if(tipo==='d'){n.cat=$('#eCat').value;n.forma=$('#eForma').value;delete n.split;if(n.forma==='cc')n.motcc=$('#eMot').value;else delete n.motcc;if($('#eEm').checked)n.emerg=true;else delete n.emerg}
     else{n.cat='';n.forma='pix';delete n.motcc;delete n.emerg;
-      const s0=it.split,tot=s0?(+s0.res||0)+(+s0.saz||0)+(+s0.liv||0):0,pr=tot>0?Math.round(((+s0.res||0)+(+s0.saz||0))/tot*100):80;
-      if(tipo==='r')n.split=splitDe(n.valor,pr,0);else{const x=R(n.valor-rendaDo(data.slice(0,7)));if(x>0)n.split=splitDe(x,pr,0);else delete n.split}}
+      // quanto guardar: o que a pessoa escolheu agora; a parte das despesas do ano continua a mesma enquanto couber
+      const g=Math.min(100,Math.max(0,+$('#eGu').value||0)),ps=Math.min(ps0,g),pr=g-ps;
+      if(tipo==='r')n.split=splitDe(n.valor,pr,ps);else{const x=R(n.valor-rendaDo(data.slice(0,7)));if(x>0)n.split=splitDe(x,pr,ps);else delete n.split}}
     fim([n],'Lançamento atualizado.');
   };
   if($('#eConf'))$('#eConf').onclick=()=>{const n={...it};delete n.conf;fim([n],'Conferido.')};
   $('#eDel').onclick=()=>{fecharFolha();S.ym=it.data.slice(0,7);excluir(it.id)};
 }
+/* ---------- editar um item já criado (objetivo, despesa do ano, dívida, patrimônio) numa folha ---------- */
+// campos: [id, rótulo, tipo (txt | din | mes | sel | num), valor, opções ou tamanho]; salvar(v) devolve [id, erro] ou nada
+function editarFolha(titulo,campos,salvar){
+  const op=(o,v)=>Object.entries(o).map(([k,n])=>`<option value="${esc(k)}" ${String(k)===String(v)?'selected':''}>${esc(n)}</option>`).join('');
+  const campo=([id,rot,tp,v,o])=>`<label>${rot}${tp==='sel'?`<select id="${id}">${op(o,v)}</select>`:tp==='din'?`<input id="${id}" inputmode="decimal" value="${esc(fmtIn(v))}" placeholder="0,00">`:tp==='mes'?`<input id="${id}" type="month" value="${esc(v)}">`:tp==='num'?`<input id="${id}" type="number" step="0.01" min="0" value="${esc(v??'')}">`:`<input id="${id}" maxlength="${o||60}" value="${esc(v)}">`}</label>`;
+  abrirFolha(`<div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">${titulo}</h2><button class="link" data-fx>Fechar</button></div>
+  <form id="xF" style="display:grid;gap:12px"><div class="fgrid" style="margin:0">${campos.map(campo).join('')}</div><p class="small neg" id="xErr" style="margin:0" hidden></p>
+  <button id="xOk" style="min-height:50px;justify-content:center">${I('check')} Salvar</button></form>`);
+  $('#xF').onsubmit=e=>{e.preventDefault();const v={};
+    campos.forEach(([id,,tp])=>{const el=$('#'+id);v[id]=tp==='din'?num(el.value):tp==='num'?Math.max(0,+String(el.value).replace(',','.')||0):el.value.trim()});
+    const erro=salvar(v);if(erro){treme($('#'+erro[0]));$('#xErr').textContent=erro[1];$('#xErr').hidden=false;return}
+    fecharFolha();vibra()};
+}
+// aplica as mudanças, salva e oferece desfazer
+function editaItem(obj,novo,msg,extra){const antes={...obj},ex=extra&&extra();Object.assign(obj,novo);salvaPerfil();render();toast(msg,'Desfazer',()=>{Object.keys(obj).forEach(k=>delete obj[k]);Object.assign(obj,antes);if(ex)ex();salvaPerfil();render()})}
 /* ---------- nova categoria direto no seletor (editar, importar, lançar) ---------- */
 const NOVA_CAT='__nova',optNovaCat=()=>`<option value="${NOVA_CAT}">+ Adicionar categoria</option>`;
 function ligaNovaCat(sel){
@@ -1819,16 +1839,16 @@ function vPlanejar(){
    <p class="small muted" style="margin-top:8px">O app estima a reserva somando o valor inicial com o que você poupou nos meses fechados. Se o valor real for outro, informe aqui.</p></section>
   <section class="card" id="sec-objetivos" data-secao="objetivos"><h2>${I('flag')} Objetivos e sonhos</h2>
    ${p.objetivos.length?Object.entries(grupos).sort().map(([t,l])=>`<h3 style="margin-top:12px">${t}</h3>${l.sort((a,b)=>a[1]-b[1]).map(([o,d])=>{const f=R(Math.max(0,o.valor-(+o.guardado||0)));return `<div class="item"><span class="ico">${I('flag')}</span><div class="gr"><b>${esc(o.nome)}</b><small>${brl(o.guardado||0)} de ${brl(o.valor)} · até ${esc(nomeMes(o.prazo))}${f>0?' · guardar '+brl(f/Math.max(1,d))+' por mês':' · concluído!'}</small>${barra(+o.guardado||0,o.valor)}</div>
-   <button class="ghost" data-og="${esc(o.id)}">+ Guardar</button><button class="link" data-ox="${esc(o.id)}">Remover</button></div>`}).join('')}`).join(''):'<p class="muted">Nenhum objetivo ainda. Exemplos: viagem, troca do carro, entrada de um imóvel, curso.</p>'}
+   <button class="ghost" data-og="${esc(o.id)}">+ Guardar</button><button class="link" data-oe="${esc(o.id)}">Editar</button><button class="link" data-ox="${esc(o.id)}">Remover</button></div>`}).join('')}`).join(''):'<p class="muted">Nenhum objetivo ainda. Exemplos: viagem, troca do carro, entrada de um imóvel, curso.</p>'}
    <div class="addf"><label>Objetivo<input id="oNome" maxlength="50" placeholder="Ex.: viagem"></label><label>Valor (R$)<input id="oValor" inputmode="decimal" placeholder="0,00"></label><label>Até quando<input id="oPrazo" type="month" value="${addYM(ymNow(),12)}"></label><button id="oAdd">${I('plus')} Adicionar</button></div>
    <p class="small muted" style="margin-top:8px">Ao lançar 13º, férias ou outra renda extra, você pode mandar a parte guardada direto para um objetivo.</p></section>
   <section class="card" id="sec-anuais" data-secao="anuais"><h2>${I('cal')} Despesas do ano (não mensais)</h2>
    <p class="muted small">IPVA, IPTU, matrícula, material escolar, seguros, presentes de fim de ano. O app separa 1/12 por mês do seu limite, para a conta não estourar quando chegar.</p>
-   ${p.anuais.length?p.anuais.slice().sort((a,b)=>a.mes-b.mes).map(d=>`<div class="item"><span class="ico">${I('cal')}</span><div class="gr"><b>${esc(d.nome)}</b><small>${MESES[d.mes-1]} · ${brl(d.valor)} · separar ${brl(d.valor/12)} por mês</small></div><button class="link" data-ax="${esc(d.id)}">Remover</button></div>`).join('')+`<p style="margin-top:10px">Total no ano: <b>${brl(totAn)}</b> · separado por mês: <b>${brl(totAn/12)}</b></p>`:`<p class="muted">Nenhuma cadastrada.</p>${p.semAnuais?'':'<button class="link" id="aNada">Não tenho despesas assim</button>'}`}
+   ${p.anuais.length?p.anuais.slice().sort((a,b)=>a.mes-b.mes).map(d=>`<div class="item"><span class="ico">${I('cal')}</span><div class="gr"><b>${esc(d.nome)}</b><small>${MESES[d.mes-1]} · ${brl(d.valor)} · separar ${brl(d.valor/12)} por mês</small></div><button class="link" data-ae="${esc(d.id)}">Editar</button><button class="link" data-ax="${esc(d.id)}">Remover</button></div>`).join('')+`<p style="margin-top:10px">Total no ano: <b>${brl(totAn)}</b> · separado por mês: <b>${brl(totAn/12)}</b></p>`:`<p class="muted">Nenhuma cadastrada.</p>${p.semAnuais?'':'<button class="link" id="aNada">Não tenho despesas assim</button>'}`}
    <div class="addf"><label>Despesa<input id="aNome" maxlength="50" placeholder="Ex.: IPVA"></label><label>Valor (R$)<input id="aValor" inputmode="decimal" placeholder="0,00"></label><label>Mês em que vence${mesesSel('aMes',+ymNow().slice(5,7))}</label><button id="aAdd">${I('plus')} Adicionar</button></div></section>
   <section class="card" id="sec-dividas" data-secao="dividas"><h2>${I('debt')} Dívidas e crédito</h2>
    <p class="muted small">Cadastre o custo efetivo total (CET) de cada dívida: está no contrato ou no app do banco. Quite primeiro a de CET mais alto.</p>
-   ${divs.length?divs.map((d,i)=>`<div class="item"><span class="ico">${I('debt')}</span><div class="gr"><b>${esc(d.nome)}${i===0&&divs.length>1?'<span class="tag red">quitar primeiro</span>':''}${d.tipo==='cartao'||d.tipo==='cheque'?'<span class="tag red">juros altíssimos</span>':''}</b><small>${esc(TIPO_DIV[d.tipo]||'')} · saldo ${brl(d.saldo)} · parcela ${brl(d.parcela)} · CET ${(+d.cet||0).toLocaleString('pt-BR')}% ao mês</small></div><button class="link" data-dx="${esc(d.id)}">Remover</button></div>`).join('')+`<p style="margin-top:10px">Total devido: <b>${brl(divs.reduce((a,d)=>a+(+d.saldo||0),0))}</b> · parcelas: <b>${brl(divs.reduce((a,d)=>a+(+d.parcela||0),0))}</b> por mês (${s.divPct.toLocaleString('pt-BR',{maximumFractionDigits:1})}% da renda, com as parcelas do cartão)</p>`:'<p class="muted">Nenhuma dívida cadastrada.</p>'}
+   ${divs.length?divs.map((d,i)=>`<div class="item"><span class="ico">${I('debt')}</span><div class="gr"><b>${esc(d.nome)}${i===0&&divs.length>1?'<span class="tag red">quitar primeiro</span>':''}${d.tipo==='cartao'||d.tipo==='cheque'?'<span class="tag red">juros altíssimos</span>':''}</b><small>${esc(TIPO_DIV[d.tipo]||'')} · saldo ${brl(d.saldo)} · parcela ${brl(d.parcela)} · CET ${(+d.cet||0).toLocaleString('pt-BR')}% ao mês</small></div><button class="link" data-de="${esc(d.id)}">Editar</button><button class="link" data-dx="${esc(d.id)}">Remover</button></div>`).join('')+`<p style="margin-top:10px">Total devido: <b>${brl(divs.reduce((a,d)=>a+(+d.saldo||0),0))}</b> · parcelas: <b>${brl(divs.reduce((a,d)=>a+(+d.parcela||0),0))}</b> por mês (${s.divPct.toLocaleString('pt-BR',{maximumFractionDigits:1})}% da renda, com as parcelas do cartão)</p>`:'<p class="muted">Nenhuma dívida cadastrada.</p>'}
    <div class="addf"><label>Dívida<input id="dNome" maxlength="50" placeholder="Ex.: empréstimo do banco"></label><label>Tipo<select id="dTipo">${Object.entries(TIPO_DIV).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select></label><label>Saldo devedor (R$)<input id="dSaldo" inputmode="decimal" placeholder="0,00"></label><label>Parcela mensal (R$)<input id="dParc" inputmode="decimal" placeholder="0,00"></label><label>CET ao mês (%)<input id="dCet" type="number" step="0.01" min="0" placeholder="Ex.: 2,5"></label><button id="dAdd">${I('plus')} Adicionar</button></div>
    <p class="small muted" style="margin-top:8px">Se a parcela já está nas contas fixas, ela continua sendo descontada só uma vez.</p></section>
   <section class="card" id="sec-5030" data-secao="5030"><h2>${I('piggy')} Pague-se primeiro e termômetro 50/30/20</h2>
@@ -1850,6 +1870,19 @@ function vPlanejar(){
   document.querySelectorAll('[data-og]').forEach(b=>b.onclick=()=>{const o=p.objetivos.find(x=>x.id===b.dataset.og),it=b.closest('.item');
     it.insertAdjacentHTML('afterend',`<div class="addf" style="margin:0 0 10px"><label>Quanto guardar em ${esc(o.nome)} (R$)<input id="ogV" inputmode="decimal" placeholder="0,00"></label><button id="ogOk">Guardar</button></div>`);b.disabled=true;$('#ogV').focus();
     $('#ogOk').onclick=()=>{const v=num($('#ogV').value);if(!v){treme($('#ogV'));return}o.guardado=R((+o.guardado||0)+v);p.movObj=R((+p.movObj||0)+v);salva(brl(v)+' guardados em '+o.nome+'.')}});
+  document.querySelectorAll('[data-oe]').forEach(b=>b.onclick=()=>{const o=p.objetivos.find(x=>x.id===b.dataset.oe);
+    editarFolha('Editar objetivo',[['xNome','Objetivo','txt',o.nome,50],['xValor','Valor (R$)','din',o.valor],['xPrazo','Até quando','mes',o.prazo],['xGuard','Já guardado (R$)','din',+o.guardado||0]],v=>{
+      if(!v.xNome)return['xNome','Dê um nome ao objetivo.'];if(!v.xValor)return['xValor','Informe o valor do objetivo.'];
+      const dg=R(v.xGuard-(+o.guardado||0)),mov=p.movObj;
+      editaItem(o,{nome:v.xNome,valor:v.xValor,prazo:/^\d{4}-\d{2}$/.test(v.xPrazo)?v.xPrazo:o.prazo,guardado:v.xGuard},'Objetivo atualizado.',()=>{p.movObj=R((+p.movObj||0)+dg);return()=>{p.movObj=mov}})})});
+  document.querySelectorAll('[data-ae]').forEach(b=>b.onclick=()=>{const d=p.anuais.find(x=>x.id===b.dataset.ae);
+    editarFolha('Editar despesa do ano',[['xNome','Despesa','txt',d.nome,50],['xValor','Valor (R$)','din',d.valor],['xMes','Mês em que vence','sel',d.mes,Object.fromEntries(MESES.map((m,i)=>[i+1,m]))]],v=>{
+      if(!v.xNome)return['xNome','Dê um nome à despesa.'];if(!v.xValor)return['xValor','Informe o valor.'];
+      editaItem(d,{nome:v.xNome,valor:v.xValor,mes:+v.xMes},'Despesa do ano atualizada.')})});
+  document.querySelectorAll('[data-de]').forEach(b=>b.onclick=()=>{const d=p.dividas.find(x=>x.id===b.dataset.de);
+    editarFolha('Editar dívida',[['xNome','Dívida','txt',d.nome,50],['xTipo','Tipo','sel',d.tipo,TIPO_DIV],['xSaldo','Saldo devedor (R$)','din',+d.saldo||0],['xParc','Parcela mensal (R$)','din',+d.parcela||0],['xCet','CET ao mês (%)','num',+d.cet||0]],v=>{
+      if(!v.xNome)return['xNome','Dê um nome à dívida.'];
+      editaItem(d,{nome:v.xNome,tipo:v.xTipo,saldo:v.xSaldo,parcela:v.xParc,cet:v.xCet},'Dívida atualizada.')})});
   $('#aAdd').onclick=()=>{const n=$('#aNome').value.trim(),v=num($('#aValor').value);if(!n){treme($('#aNome'));return}if(!v){treme($('#aValor'));return}p.anuais.push({id:novoId(),nome:n,valor:v,mes:+$('#aMes').value});salva('Despesa do ano adicionada. O limite mensal já considera '+brl(v/12)+' separados.')};
   if($('#aNada'))$('#aNada').onclick=()=>{p.semAnuais=true;salva('Anotado.')};
   document.querySelectorAll('[data-ax]').forEach(b=>b.onclick=()=>{const d=p.anuais.find(x=>x.id===b.dataset.ax);p.anuais=p.anuais.filter(x=>x!==d);salvaPerfil();render();toast('Despesa removida.','Desfazer',()=>{p.anuais.push(d);salvaPerfil();render()})});
@@ -1890,12 +1923,16 @@ function vPatrim(){
   <p class="muted">O balanço do ano: o que você tem menos o que deve. O livro da CVM recomenda usar a declaração do Imposto de Renda como base. Atualize uma vez por ano.</p>
   <div class="kpis"><div class="kpi"><small>Bens</small><b>${brl(bens)}</b></div><div class="kpi"><small>Investimentos e contas</small><b>${brl(inv)}</b></div><div class="kpi"><small>Dívidas</small><b class="${div?'neg':''}">${brl(div)}</b></div><div class="kpi" style="background:var(--dark);color:#fff"><small style="color:#e3ecf5">Patrimônio líquido</small><b>${brl(pl)}</b></div></div>
   <div class="grid2"><section class="card"><h2>Itens de ${a}</h2>
-  ${L.length?Object.keys(TIPO_PAT).map(t=>L.filter(x=>x.tipo===t).length?`<h3 style="margin-top:10px">${TIPO_PAT[t]}</h3>${L.filter(x=>x.tipo===t).map(x=>`<div class="item"><span class="ico">${I(t==='bem'?'home':t==='inv'?'chart':'debt')}</span><div class="gr"><b>${esc(x.nome)}</b></div><span class="${t==='div'?'neg':''}">${t==='div'?'− ':''}${brl(x.valor)}</span><button class="link" data-px="${esc(x.id)}">Remover</button></div>`).join('')}`:'').join(''):`<p class="muted">Nada lançado para ${a}.</p>${(p.patrim[ant]||[]).length?`<button class="ghost" id="pCopia">Copiar os itens de ${ant} para atualizar</button>`:''}`}
+  ${L.length?Object.keys(TIPO_PAT).map(t=>L.filter(x=>x.tipo===t).length?`<h3 style="margin-top:10px">${TIPO_PAT[t]}</h3>${L.filter(x=>x.tipo===t).map(x=>`<div class="item"><span class="ico">${I(t==='bem'?'home':t==='inv'?'chart':'debt')}</span><div class="gr"><b>${esc(x.nome)}</b></div><span class="${t==='div'?'neg':''}">${t==='div'?'− ':''}${brl(x.valor)}</span><button class="link" data-pe="${esc(x.id)}">Editar</button><button class="link" data-px="${esc(x.id)}">Remover</button></div>`).join('')}`:'').join(''):`<p class="muted">Nada lançado para ${a}.</p>${(p.patrim[ant]||[]).length?`<button class="ghost" id="pCopia">Copiar os itens de ${ant} para atualizar</button>`:''}`}
   <div class="addf"><label>Tipo<select id="pTipo">${Object.entries(TIPO_PAT).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select></label><label>Item<input id="pNome" maxlength="60" placeholder="Ex.: carro, poupança, financiamento"></label><label>Valor (R$)<input id="pValor" inputmode="decimal" placeholder="0,00"></label><button id="pAdd">${I('plus')} Adicionar</button></div></section>
   <section class="card"><h2>Evolução</h2>${anos.length?`<table class="stack"><thead><tr><th>Ano</th><th class="r">Patrimônio líquido</th><th class="r">Variação</th></tr></thead><tbody>${anos.map((k,i)=>{const v=plDe(k),d=i?R(v-plDe(anos[i-1])):null;return `<tr><td>${k}</td><td class="r">${brl(v)}</td><td class="r ${d<0?'neg':''}">${d==null?'—':(d>=0?'+ ':'− ')+brl(Math.abs(d))}</td></tr>`}).join('')}</tbody></table>`:'<p class="muted">Comece pelo ano atual. Nos próximos anos, você vê se o patrimônio cresceu.</p>'}</section></div>`;
   $('#pPrev').onclick=()=>{S.patAno=+a-1;render()};$('#pNext').onclick=()=>{S.patAno=+a+1;render()};
   $('#pAdd').onclick=()=>{const n=$('#pNome').value.trim(),v=num($('#pValor').value);if(!n){treme($('#pNome'));return}if(!v){treme($('#pValor'));return}(p.patrim[a]=p.patrim[a]||[]).push({id:novoId(),tipo:$('#pTipo').value,nome:n,valor:v});salvaPerfil();vibra();render();toast('Item adicionado.')};
   if($('#pCopia'))$('#pCopia').onclick=()=>{p.patrim[a]=p.patrim[ant].map(x=>({...x,id:novoId()}));salvaPerfil();render();toast('Itens copiados. Atualize os valores de '+a+'.')};
+  document.querySelectorAll('[data-pe]').forEach(b=>b.onclick=()=>{const x=L.find(i=>i.id===b.dataset.pe);
+    editarFolha('Editar item de '+a,[['xTipo','Tipo','sel',x.tipo,TIPO_PAT],['xNome','Item','txt',x.nome,60],['xValor','Valor (R$)','din',+x.valor||0]],v=>{
+      if(!v.xNome)return['xNome','Dê um nome ao item.'];if(!v.xValor)return['xValor','Informe o valor.'];
+      editaItem(x,{tipo:v.xTipo,nome:v.xNome,valor:v.xValor},'Item atualizado.')})});
   document.querySelectorAll('[data-px]').forEach(b=>b.onclick=()=>{const x=L.find(i=>i.id===b.dataset.px);p.patrim[a]=L.filter(i=>i!==x);salvaPerfil();render();toast('Item removido.','Desfazer',()=>{p.patrim[a].push(x);salvaPerfil();render()})});
 }
 /* ---------- metas ---------- */
