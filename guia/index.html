@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Como usar o Controle financeiro</title>
+<meta name="claude:search" content="Guia curto para abrir pela primeira vez um app de controle financeiro pessoal feito no Google Planilhas. Mostra em quatro passos como autorizar o app na conta Google, explica o aviso de app não verificado e lista o que o app faz. Página com telas do celular, ícones e um botão para abrir o app.">
+<link rel="icon" href="img/logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#121c27);--soft:light-dark(#eaf1f8,#1a2734);--ink:light-dark(#1d3247,#e2ebf4);--mute:light-dark(#566b82,#9db0c4);
+--line:light-dark(#d5e0ec,#2a3b4d);--deep:#1d3a5c;--deep2:#254a73;--onDeep:#fff;--btn:light-dark(#2f5f8f,#7fb0e0);--onBtn:light-dark(#fff,#0d2033);
+--acc:#d0584a;--accSoft:light-dark(#fbe7e4,#3a2624);--ok:light-dark(#2f9a5d,#5cc98a);--card:light-dark(#fff,#182533)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:20px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,-apple-system,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Inter Tight",Inter,system-ui,sans-serif;margin:0;line-height:1.08}
+h1{font-size:clamp(34px,6vw,52px);font-weight:800;letter-spacing:-.01em}
+h2{font-size:clamp(26px,4vw,36px);font-weight:800;margin-bottom:8px}
+h3{font-size:18px;font-weight:700;line-height:1.25}
+p{margin:0}
+a{color:inherit}
+img{max-width:100%;display:block}
+.band{padding-block:clamp(36px,6vw,72px);padding-left:max(5vw,18px,env(safe-area-inset-left,0px));padding-right:max(5vw,18px,env(safe-area-inset-right,0px))}
+.in{max-width:1120px;margin:0 auto}
+.ic{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.lead{color:var(--mute);font-size:17px;max-width:60ch}
+
+/* topo */
+.hero{background:var(--deep);color:var(--onDeep);padding-bottom:0;overflow:hidden}
+.hero .in{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:clamp(24px,5vw,64px);align-items:end}
+.marca{display:flex;align-items:center;gap:12px;font-weight:600;font-size:17px;margin-bottom:22px}
+.marca img{width:44px;height:44px;border-radius:50%}
+.hero p.sub{font-size:clamp(17px,2.2vw,20px);color:#cfdeee;margin:16px 0 26px;max-width:34ch}
+.cta{display:inline-flex;align-items:center;gap:10px;min-height:52px;padding:0 24px;border-radius:14px;background:#fff;color:var(--deep);font-weight:700;font-size:17px;text-decoration:none;box-shadow:0 6px 18px #0003}
+.cta:focus-visible,.btn2:focus-visible{outline:3px solid var(--acc);outline-offset:3px}
+.selos{display:flex;flex-wrap:wrap;gap:8px 18px;margin:22px 0 clamp(32px,5vw,64px);color:#cfdeee;font-size:15px}
+.selos span{display:inline-flex;align-items:center;gap:7px}
+.selos .ic{width:19px;height:19px;color:#8fd3a8}
+.fone{border:9px solid #0c1b2b;border-bottom:0;border-radius:38px 38px 0 0;overflow:hidden;background:#0c1b2b;box-shadow:0 -10px 40px #0005;max-width:330px;margin:0 auto;aspect-ratio:393/600}
+.fone img{width:100%;height:100%;object-fit:cover;object-position:top}
+
+/* passos */
+.passos{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(24px,5vw,64px);margin-top:28px;align-items:start}
+ol.lista{list-style:none;margin:0;padding:0;display:grid;gap:0}
+ol.lista li{display:grid;grid-template-columns:48px minmax(0,1fr);gap:16px;position:relative;padding-bottom:26px}
+ol.lista li:not(:last-child)::before{content:"";position:absolute;left:23px;top:50px;bottom:4px;width:2px;background:var(--line)}
+.bola{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;background:var(--soft);color:var(--btn)}
+ol.lista li.ok .bola{background:var(--ok);color:#fff}
+ol.lista p{color:var(--mute);margin-top:4px}
+b.t{color:var(--ink);font-weight:600}
+.nota{margin-top:4px;display:flex;gap:10px;align-items:flex-start;background:var(--soft);border-radius:14px;padding:14px 16px;color:var(--ink)}
+.nota .ic{color:var(--btn);margin-top:1px}
+
+/* tela do aviso (simplificada) */
+.aviso{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:26px 24px 22px;box-shadow:0 12px 30px light-dark(#1d32471a,#0006);position:sticky;top:20px}
+.aviso .tri{width:40px;height:40px;color:#d39a1c}
+.aviso h3{font-size:22px;margin:12px 0 10px}
+.cinza{height:10px;border-radius:6px;background:var(--soft);margin:8px 0}
+.alvo{display:inline-flex;align-items:center;gap:8px;margin-top:16px;padding:8px 12px;border-radius:10px;border:2.5px solid var(--acc);color:var(--btn);font-weight:600;background:var(--accSoft)}
+.alvo small{font:700 13px Inter,sans-serif;background:var(--acc);color:#fff;border-radius:99px;padding:2px 9px}
+.seta{display:block;margin:10px 0 0 22px;color:var(--acc);width:22px;height:22px}
+.legenda{font-size:13px;color:var(--mute);margin-top:16px}
+
+/* por que */
+.porque{background:var(--soft)}
+.tres{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:26px}
+.tres article{background:var(--card);border-radius:18px;padding:22px}
+.tres .ic{width:34px;height:34px;color:var(--btn);margin-bottom:12px}
+.tres p{color:var(--mute);margin-top:8px}
+.tirar{margin-top:18px;color:var(--mute)}
+
+/* o que faz */
+.faz{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(24px,4vw,48px);margin-top:28px;align-items:start}
+.bens{display:grid;gap:18px}
+.bem{display:grid;grid-template-columns:44px minmax(0,1fr);gap:14px}
+.bem .bola{width:44px;height:44px}
+.bem p{color:var(--mute);margin-top:3px}
+.telas{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.tela{border:7px solid #0c1b2b;border-radius:28px;overflow:hidden;aspect-ratio:393/640;background:#0c1b2b}
+.tela img{width:100%;height:100%;object-fit:cover;object-position:top}
+figcaption{font-size:14px;color:var(--mute);margin-top:8px;text-align:center}
+.exemplo{font-size:13px;color:var(--mute);margin-top:10px}
+
+/* dicas */
+.dicas{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 32px;margin-top:22px}
+.dica{display:grid;grid-template-columns:28px minmax(0,1fr);gap:12px;padding:14px 0;border-top:1px solid var(--line)}
+.dica .ic{color:var(--btn)}
+.dica p{color:var(--mute)}
+
+.fim{background:var(--deep);color:var(--onDeep);text-align:center}
+.fim p{color:#cfdeee;margin:10px auto 24px;max-width:46ch}
+
+@media(max-width:760px){
+ .hero .in,.passos,.faz{grid-template-columns:minmax(0,1fr)}
+ .fone{max-width:290px;aspect-ratio:393/430}
+ .aviso{position:static}
+ .tres,.dicas{grid-template-columns:minmax(0,1fr)}
+}
+@media(prefers-reduced-motion:no-preference){.cta{transition:transform .15s}.cta:hover{transform:translateY(-2px)}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+<symbol id="i-down" viewBox="0 0 24 24"><path d="M12 4v15M6 13l6 6 6-6"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></symbol>
+<symbol id="i-gift" viewBox="0 0 24 24"><rect x="3" y="9" width="18" height="12" rx="1.5"/><path d="M12 9v12M3 13h18M12 9c-1.5-4-6-4-6-1.5S9 9 12 9zm0 0c1.5-4 6-4 6-1.5S15 9 12 9z"/></symbol>
+<symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+<symbol id="i-eyeoff" viewBox="0 0 24 24"><path d="M3 3l18 18M10.6 6.1A9.8 9.8 0 0 1 12 6c5 0 8.5 4 9.5 6a12 12 0 0 1-2.6 3.4M6.5 7.6C4.5 9 3.1 10.8 2.5 12c1 2 4.5 6 9.5 6 1.6 0 3-.4 4.3-1M9.9 9.9a3 3 0 0 0 4.2 4.2"/></symbol>
+<symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></symbol>
+<symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4.5-6 8-6s7 2 8 6"/></symbol>
+<symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M16 7l3 3M14 9l2 2"/></symbol>
+<symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3l10 18H2zM12 10v5M12 18h.01"/></symbol>
+<symbol id="i-sheet" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M4 9h16M4 15h16M10 9v12"/></symbol>
+<symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></symbol>
+<symbol id="i-piggy" viewBox="0 0 24 24"><ellipse cx="11.5" cy="13.5" rx="8" ry="5.6"/><rect x="19.5" y="11.8" width="2.5" height="3.4" rx="1"/><path d="M8 18.6v2.9M15 18.6v2.9M16.4 12.3h.01M3.6 12.6c-1.4.1-2.2-.7-2.2-1.8M10 9.9h3"/><circle cx="11.5" cy="3.6" r="1.8"/></symbol>
+<symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></symbol>
+<symbol id="i-chart" viewBox="0 0 24 24"><path d="M5 20V11M11 20V5M17 20v-7M3 20h18"/></symbol>
+<symbol id="i-file" viewBox="0 0 24 24"><path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z"/><path d="M14 3v5h5M8 13h8M8 17h5"/></symbol>
+<symbol id="i-card" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/></symbol>
+<symbol id="i-flag" viewBox="0 0 24 24"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></symbol>
+<symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></symbol>
+<symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.5-5.5 6.5-5.5s5.7 2 6.5 5.5M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14.8c2 .7 3.2 2.6 3.6 5.2"/></symbol>
+<symbol id="i-school" viewBox="0 0 24 24"><path d="M3 21h18M5 21V10l7-5 7 5v11M10 21v-5h4v5"/></symbol>
+<symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></symbol>
+<symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+</svg>
+
+<header class="band hero">
+ <div class="in">
+  <div>
+   <div class="marca"><img src="img/logo.png" alt="" width="44" height="44">Controle financeiro</div>
+   <h1>Seu dinheiro organizado, direto no celular</h1>
+   <p class="sub">Anote cada gasto em segundos, guarde um pouco todo mês e veja para onde vai o salário.</p>
+   <a class="cta" id="abrir" href="https://script.google.com/macros/s/AKfycbyS9lSz6kmSvPN2dTURNnXvHtrEfyzHuG43rqOjJ04ZuwTnaLaKEGd1vuSVEWMlhkRz/exec" target="_blank" rel="noopener">Abrir o app<svg class="ic"><use href="#i-arrow"/></svg></a>
+   <div class="selos">
+    <span><svg class="ic"><use href="#i-gift"/></svg>Grátis</span>
+    <span><svg class="ic"><use href="#i-folder"/></svg>Dados no seu Google Drive</span>
+    <span><svg class="ic"><use href="#i-eyeoff"/></svg>Ninguém mais vê</span>
+   </div>
+  </div>
+  <div class="fone"><img src="img/inicio.jpg" alt="Tela inicial do app no celular, com o lembrete Pague-se primeiro e a lista Primeiros passos" width="393" height="852"></div>
+ </div>
+</header>
+
+<section class="band" id="abrir-passos">
+ <div class="in">
+  <h2>Abrir pela primeira vez</h2>
+  <p class="lead">Leva um minuto e só acontece uma vez. Depois o app abre direto.</p>
+  <div class="passos">
+   <ol class="lista">
+    <li><span class="bola"><svg class="ic"><use href="#i-user"/></svg></span><div><h3>Toque no link e entre com sua conta Google</h3><p>A mesma do Gmail. Abra no <b class="t">Safari</b> ou no <b class="t">Chrome</b>.</p></div></li>
+    <li><span class="bola"><svg class="ic"><use href="#i-key"/></svg></span><div><h3>Toque em <b class="t">Revisar permissões</b></h3><p>E escolha a sua conta.</p></div></li>
+    <li><span class="bola"><svg class="ic"><use href="#i-alert"/></svg></span><div><h3>Toque em <b class="t">Avançado</b> e depois em <b class="t">Acessar Controle financeiro</b></h3><p>O Google avisa que o app não foi verificado. Isso é normal; veja o porquê logo abaixo.</p></div></li>
+    <li><span class="bola"><svg class="ic"><use href="#i-sheet"/></svg></span><div><h3>Marque a permissão de planilhas e toque em <b class="t">Permitir</b></h3><p>Pode aparecer como <b class="t">Continuar</b>.</p></div></li>
+    <li class="ok"><span class="bola"><svg class="ic"><use href="#i-check"/></svg></span><div><h3>Pronto</h3><p>O app cria a sua planilha em alguns segundos e pergunta o seu nome.</p></div></li>
+   </ol>
+   <div class="aviso" aria-label="Exemplo simplificado da tela de aviso do Google">
+    <svg class="ic tri"><use href="#i-alert"/></svg>
+    <h3>O Google não verificou este app</h3>
+    <div class="cinza" style="width:94%"></div><div class="cinza" style="width:80%"></div><div class="cinza" style="width:60%"></div>
+    <div class="alvo"><small>1</small>Avançado</div>
+    <svg class="ic seta"><use href="#i-down"/></svg>
+    <div class="alvo"><small>2</small>Acessar Controle financeiro (não seguro)</div>
+    <p class="legenda">Tela simplificada. No seu celular as palavras podem mudar um pouco.</p>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="band porque" id="por-que">
+ <div class="in">
+  <h2>Por que o Google pede autorização?</h2>
+  <p class="lead">O app funciona dentro da sua própria conta Google. Por isso ele precisa da sua permissão.</p>
+  <div class="tres">
+   <article><svg class="ic"><use href="#i-sheet"/></svg><h3>Ele cria uma planilha sua</h3><p>Tudo o que você lança fica na planilha <b class="t">Controle financeiro</b>, no seu Google Drive. A permissão é para o app poder escrever nela.</p></article>
+   <article><svg class="ic"><use href="#i-shield"/></svg><h3>"Não verificado" é normal</h3><p>O Google mostra esse aviso para apps feitos por pessoas para uso próprio, com família e amigos. A verificação dele é para apps abertos ao público.</p></article>
+   <article><svg class="ic"><use href="#i-eyeoff"/></svg><h3>Só você vê os seus dados</h3><p>Quem te mandou o link não tem acesso à sua planilha. O texto da permissão fala em "suas planilhas" porque é a única opção que o Google oferece, mas o app só abre a planilha que ele mesmo criou.</p></article>
+  </div>
+  <p class="tirar">Quer tirar o acesso um dia? Na sua Conta do Google, vá em <a href="https://myaccount.google.com/connections" target="_blank" rel="noopener">Suas conexões com apps e serviços de terceiros</a>. A planilha continua no seu Drive.</p>
+ </div>
+</section>
+
+<section class="band" id="o-que-faz">
+ <div class="in">
+  <h2>O que o app faz por você</h2>
+  <p class="lead">Pensado para quem está começando, seguindo o guia de planejamento financeiro da CVM.</p>
+  <div class="faz">
+   <div class="bens">
+    <div class="bem"><span class="bola"><svg class="ic"><use href="#i-plus"/></svg></span><div><h3>Lança um gasto em segundos</h3><p>Toque no +, digite o valor, escolha a categoria e pronto.</p></div></div>
+    <div class="bem"><span class="bola"><svg class="ic"><use href="#i-piggy"/></svg></span><div><h3>Pague-se primeiro</h3><p>Você define quanto guardar, e o app lembra de separar esse valor assim que o salário cai.</p></div></div>
+    <div class="bem"><span class="bola"><svg class="ic"><use href="#i-target"/></svg></span><div><h3>Limites por categoria</h3><p>Desconta as contas fixas e a poupança do salário e mostra quanto ainda dá para gastar com mercado, lazer e o resto.</p></div></div>
+    <div class="bem"><span class="bola"><svg class="ic"><use href="#i-card"/></svg></span><div><h3>Controle do cartão de crédito</h3><p>Parcelas, um teto por mês e um aviso quando o uso passa do combinado.</p></div></div>
+    <div class="bem"><span class="bola"><svg class="ic"><use href="#i-file"/></svg></span><div><h3>Importa extrato e fatura</h3><p>Lê o PDF do Santander e também arquivos CSV e OFX de outros bancos. Você só confere.</p></div></div>
+    <div class="bem"><span class="bola"><svg class="ic"><use href="#i-chart"/></svg></span><div><h3>Relatórios e planejamento</h3><p>Quanto foi para cada categoria, reserva de emergência, objetivos e despesas do ano, como IPVA e matrícula.</p></div></div>
+   </div>
+   <div>
+    <div class="telas">
+     <figure style="margin:0"><div class="tela"><img src="img/lancar.jpg" alt="Tela de nova despesa com valor, descrição, data, categoria e forma de pagamento" width="393" height="852" loading="lazy"></div><figcaption>Lançar um gasto</figcaption></figure>
+     <figure style="margin:0"><div class="tela"><img src="img/relatorio.jpg" alt="Relatório de gastos por categoria com o percentual de cada uma e a meta" width="393" height="852" loading="lazy"></div><figcaption>Gastos por categoria</figcaption></figure>
+    </div>
+    <p class="exemplo">Telas com dados de exemplo.</p>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="band porque" id="dicas">
+ <div class="in">
+  <h2>Se algo der errado</h2>
+  <div class="dicas">
+   <div class="dica"><svg class="ic"><use href="#i-chat"/></svg><div><h3>Abriu dentro do WhatsApp ou do Instagram?</h3><p>Se der erro, toque nos três pontinhos e escolha abrir no navegador.</p></div></div>
+   <div class="dica"><svg class="ic"><use href="#i-users"/></svg><div><h3>Mais de uma conta Google no navegador</h3><p>O app pode não abrir. Use uma aba anônima ou deixe só a sua conta conectada.</p></div></div>
+   <div class="dica"><svg class="ic"><use href="#i-school"/></svg><div><h3>Conta da empresa ou da faculdade</h3><p>Algumas bloqueiam apps não verificados. Use o seu Gmail pessoal.</p></div></div>
+   <div class="dica"><svg class="ic"><use href="#i-menu"/></svg><div><h3>Faixa cinza no topo da tela</h3><p>O aviso de que o app foi criado por um usuário do Google Apps Script é normal.</p></div></div>
+   <div class="dica"><svg class="ic"><use href="#i-home"/></svg><div><h3>Deixar na tela do celular</h3><p>No Safari, toque em Compartilhar e depois em Adicionar à Tela de Início.</p></div></div>
+   <div class="dica"><svg class="ic"><use href="#i-sheet"/></svg><div><h3>Ver a planilha</h3><p>No app, abra o menu ☰ e toque em Abrir planilha.</p></div></div>
+  </div>
+ </div>
+</section>
+
+<section class="band fim">
+ <div class="in">
+  <h2>Pronto para começar?</h2>
+  <p>Comece pelo salário e pelas contas fixas. O app mostra o resto do caminho.</p>
+  <a class="cta" href="https://script.google.com/macros/s/AKfycbyS9lSz6kmSvPN2dTURNnXvHtrEfyzHuG43rqOjJ04ZuwTnaLaKEGd1vuSVEWMlhkRz/exec" target="_blank" rel="noopener">Abrir o app<svg class="ic"><use href="#i-arrow"/></svg></a>
+ </div>
+</section>
+</body>
+</html>
