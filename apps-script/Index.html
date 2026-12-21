@@ -367,7 +367,11 @@ details.card[open]>summary{margin-bottom:14px}
 .item .gr[role=button]:focus-visible{outline:2px solid var(--btn);outline-offset:4px}
 @media(hover:hover){.item .gr[role=button]:hover b{text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px}}
 .tag.conf{background:transparent;box-shadow:inset 0 0 0 1px var(--line);color:var(--mute)}
-.item .rb.ok{width:36px;min-height:36px;flex:none;color:var(--btn)}
+.item .rb.ok{width:36px;min-height:36px;flex:none;color:var(--btn);transition:background .25s,color .25s,border-color .25s}
+.item .rb.ok.feito{background:#2f9e5b;border-color:#2f9e5b;color:#fff}.item .rb.ok.feito svg{animation:giraOk .42s cubic-bezier(.3,1.4,.5,1)}
+@keyframes giraOk{from{transform:rotate(-220deg) scale(.4)}to{transform:none}}
+.item .ico.salvo{animation:icoOk .9s ease}@keyframes icoOk{0%{transform:none}35%,75%{transform:rotate(360deg);background:#2f9e5b;color:#fff}100%{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.item .rb.ok.feito svg,.item .ico.salvo{animation:none}}
 .confBar{margin-bottom:12px}.confBar>.ic{flex:none}.confBar .gr{flex:1 1 220px}
 .confAc{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .confBar>.confAc{grid-column:2/-1}
@@ -757,7 +761,7 @@ function toast(msg,acao,fn){
 function render(){
   const root=$('#root');
   if(!S.pid||!P()){S.pid=null;root.innerHTML=telaLogin();ligaLogin();return}
-  const v=view(),st=statusMeta(S.ym),nAv=avisos(S.ym).filter(a=>!a[1]).length;
+  const v=view(),st=statusMeta(S.ym),nAv=avisos(S.ym).filter(a=>!a[1]).length,y0=scrollY,tela0=S.ultTela;
   root.innerHTML=`<div class="shell ${S.menu?'':'fechado'}"><aside id="menu"><div class="in"><div class="brand">Controle de <span>${esc(P().nome)}</span></div>
   <nav>${navHTML(v)}</nav>
   <div class="temas ${S.temasAb?'ab':''}" role="group" aria-label="Tema"><button class="tTgl" id="tTgl" aria-expanded="${!!S.temasAb}" aria-controls="tWrap">${I('palette')}<span>Tema</span><span class="tA">${esc((TEMAS.find(t=>t[0]===(P().tema||'A'))||TEMAS[0])[1])}</span>${I('chev','chev')}</button><div class="tWrap" id="tWrap"><div class="tg">${TEMAS.map(([k,n,c,b])=>`<button data-tema="${k}" aria-pressed="${(P().tema||'A')===k}" title="Tema ${n}"><i style="background:${c};--b2:${b}"></i>${n}</button>`).join('')}</div></div></div>
@@ -784,6 +788,7 @@ function render(){
   document.querySelectorAll('[data-nst]').forEach(b=>b.onclick=()=>{const id=b.dataset.nst,ni=b.closest('.ni'),ab=!ni.classList.contains('ab');S.subAb[id]=ab;ni.classList.toggle('ab',ab);b.setAttribute('aria-expanded',ab);ni.querySelectorAll('.ns a').forEach(a=>a.tabIndex=ab?0:-1)});
   ({inicio:vInicio,lancamentos:vLanc,cartao:vCartao,planejar:vPlanejar,fechamento:vFech,ano:vAno,relatorios:vRel,patrimonio:vPatrim,metas:vMetas,guia:vGuia})[v]();
   passoBar();
+  if(S.ultTela===tela0&&y0>0)scrollTo(0,y0); // redesenho da mesma tela (conferir, editar, excluir): fica onde estava
 }
 /* ---------- saídas suaves, realce da barra inferior, seletor de mês ---------- */
 function sair(el,ms,fim){if(!el||el.classList.contains('hide'))return;if(reduz()){el.classList.add('hide');fim&&fim();return}
@@ -977,7 +982,7 @@ function vLanc(){
   <button id="lOk">${I('plus')} Adicionar</button></form></details></div>`;
   const ligaLista=()=>{document.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{if(b.dataset.ym)S.ym=b.dataset.ym;excluir(b.dataset.del)});
     document.querySelectorAll('[data-it]').forEach(g=>{g.onclick=()=>abrirEditar(g.dataset.it);g.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();abrirEditar(g.dataset.it)}}});
-    document.querySelectorAll('[data-ok]').forEach(b=>b.onclick=()=>{const i=todosItens().find(x=>x.id===b.dataset.ok);if(!i)return;const n={...i};delete n.conf;atualizaItens([n]);vibra();render()})};
+    document.querySelectorAll('[data-ok]').forEach(b=>b.onclick=e=>{e.stopPropagation();const i=todosItens().find(x=>x.id===b.dataset.ok);if(!i||b.disabled)return;const n={...i};delete n.conf;atualizaItens([n]);vibra();okLinha(i.id,render)})};
   if($('#lConfVer'))$('#lConfVer').onclick=()=>{S.lConf=true;S.busca='';render()};
   if($('#lConfSai'))$('#lConfSai').onclick=()=>{S.lConf=false;render()};
   if($('#lConfTodos'))$('#lConfTodos').onclick=()=>{const antes=aConferir();atualizaItens(antes.map(i=>{const n={...i};delete n.conf;return n}));S.lConf=false;render();toast(antes.length+(antes.length>1?' lançamentos marcados como certos.':' lançamento marcado como certo.'),'Desfazer',()=>{atualizaItens(antes);render()})};
@@ -1138,7 +1143,11 @@ function abrirEditar(id){
   <div style="display:flex;gap:10px;flex-wrap:wrap"><button id="eOk" style="flex:1 1 160px;min-height:50px;justify-content:center">${I('check')} Salvar</button>${it.conf?`<button type="button" class="ghost" id="eConf" style="flex:1 1 120px;justify-content:center">Está certo</button>`:''}<button type="button" class="ghost" id="eDel" style="justify-content:center">${I('trash')} Excluir</button></div></form>`);
   const sync=()=>{const t=$('#eTipo')?$('#eTipo').value:'d';$('#eDesp').hidden=t!=='d';if($('#eMotW'))$('#eMotW').hidden=$('#eForma').value!=='cc'};
   sh.querySelectorAll('#eTipo,#eForma').forEach(x=>x.onchange=sync);sync();ligaNovaCat($('#eCat'));
-  const fim=(novos,msg)=>{atualizaItens(novos);fecharFolha();vibra();render();toast(msg,'Desfazer',()=>{atualizaItens(antes);render()})};
+  const fim=(novos,msg)=>{atualizaItens(novos);fecharFolha();vibra();
+    const t=()=>toast(msg,'Desfazer',()=>{atualizaItens(antes);render()});
+    // na lista "a conferir" o lançamento conferido sai da lista com animação; fora dela, o ícone gira verde
+    if(S.view==='lancamentos'&&S.lConf&&it.conf&&!reduz()&&itemDe(it.id))setTimeout(()=>okLinha(it.id,()=>{render();t()}),300);
+    else{render();t();setTimeout(()=>realcaLinha(it.id),320)}};
   let antes=[it];
   $('#eF').onsubmit=e=>{
     e.preventDefault();
@@ -1182,6 +1191,19 @@ function ligaNovaCat(sel){
     inp.onkeydown=ev=>{if(ev.key==='Enter'){ev.preventDefault();cria()}else if(ev.key==='Escape'){ev.preventDefault();fecha();sel.focus()}};
   });
 }
+/* ---------- conferir um importado: o ✓ gira e fica verde, a linha sai da lista e a tela fica onde está ---------- */
+const itemDe=id=>{const g=[...document.querySelectorAll('[data-it]')].find(x=>x.dataset.it===id);return g&&g.closest('.item')};
+function okLinha(id,depois){
+  const row=itemDe(id),b=row&&row.querySelector('[data-ok]');
+  if(!row||reduz()||!row.animate){depois();return}
+  if(b){b.classList.add('feito');b.disabled=true}else{const ic=row.querySelector('.ico');if(ic)ic.classList.add('salvo')}
+  setTimeout(()=>{
+    const h=row.offsetHeight,cs=getComputedStyle(row);row.style.overflow='hidden';row.style.pointerEvents='none';
+    row.animate([{transform:'none',opacity:1},{transform:'translateX(70%)',opacity:0}],{duration:260,easing:'ease-in',fill:'forwards'}).onfinish=()=>
+      row.animate([{height:h+'px',paddingTop:cs.paddingTop,paddingBottom:cs.paddingBottom,marginTop:cs.marginTop,marginBottom:cs.marginBottom},{height:'0px',paddingTop:'0px',paddingBottom:'0px',marginTop:'0px',marginBottom:'0px'}],{duration:200,easing:'ease',fill:'forwards'}).onfinish=depois;
+  },b?420:700);
+}
+function realcaLinha(id){if(reduz())return;const r=itemDe(id),ic=r&&r.querySelector('.ico');if(!ic)return;ic.classList.remove('salvo');void ic.offsetWidth;ic.classList.add('salvo');setTimeout(()=>ic.classList.remove('salvo'),950)}
 function removeItens(ids){const set=new Set(ids),fora=[];for(const m of Object.values(S.months)){if(m.pid!==S.pid)continue;const fica=m.itens.filter(i=>!set.has(i.id));if(fica.length!==m.itens.length){m.itens.filter(i=>set.has(i.id)).forEach(i=>fora.push([m.ym,i]));m.itens=fica}}if(fora.length)gravar('excluir',fora.map(x=>x[1].id));return fora}
 function excluir(id){
   const it=itens(S.ym).find(i=>i.id===id);if(!it)return;
