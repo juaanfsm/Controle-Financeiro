@@ -1404,7 +1404,7 @@ function lerSantanderPDF(L){
   L.forEach((l,k)=>{const m=semAc(l.t).toLowerCase().match(/^([a-z]+)\/(\d{4})$/);if(m&&!ano&&MS.includes(m[1])){ano=+m[2];mes=MS.indexOf(m[1])+1}if(l.t==='Nome'&&L[k+1]&&!titular)titular=chaveNome(L[k+1].t)});
   if(!ano){ano=+S.ym.slice(0,4);mes=+S.ym.slice(5,7)}
   const iso=dm=>{const[d,m]=dm.split('/').map(Number);return(m>mes?ano-1:ano)+'-'+pad(m)+'-'+pad(d)};
-  const meu=n=>{const k=chaveNome(n);return k.length>=8&&!!titular&&(titular.startsWith(k)||k.startsWith(titular))};
+  const meu=n=>{const k=chaveNome(n);return k.length>=8&&!!titular&&(titular.startsWith(k)||k.startsWith(titular))?2:0};
   // resumo do banco, para conferir a leitura
   const resumo={};L.forEach(l=>{let m;if(m=l.t.match(/^\(\+\) Total de Créditos ([\d.,]+-?)$/))resumo.cred=num(m[1]);if(m=l.t.match(/^\(-\) Total de Débitos ([\d.,]+-?)$/))resumo.deb=num(m[1])});
   // nomes completos: quadro das compras no débito e comprovantes de Pix/TED
@@ -1427,13 +1427,22 @@ function lerSantanderPDF(L){
     if(num(c.mov)!==null&&dia){cur={dia,l1:d,l2:'',valor:num(c.mov)};tr.push(cur)}
     else if(cur&&d&&!c.mov)cur.l2=(cur.l2+' '+d).trim();
   }
-  const brutas=tr.map(t=>{
-    const l1=semAc(t.l1).toUpperCase(),l2=t.l2,b={data:iso(t.dia),valor:t.valor,desc:'',forma:t.valor<0?'pix':''};let fav='';
-    if(/^DEBITO VISA ELECTRON|^COMPRA CARTAO DEB/.test(l1)){b.forma='deb';const m=l2.match(/^(\d{2}\/\d{2})\s+(.*)$/);if(m){b.data=iso(m[1]);b.desc=nomeBonito(completa(m[2],t.valor,compras).replace(/^(MP|PAG|PG|IZ|SUMUP|EC|EBN|MERCPAGO)\s?[*.]\s?/i,''))}else b.desc=l2||t.l1;if(b.data.slice(5,7)!==pad(mes))b.nota='compra de '+dataBR(b.data)}
-    else if(/^PIX ENVIADO/.test(l1)){fav=/OPEN FINANCE/.test(l1)&&l2?l2:t.l1.replace(/^PIX ENVIADO\s*/i,'')||l2;b.desc='Pix para '+nomeBonito(completa(fav,t.valor,comprov))}
+  const brutas=santanderBrutas(tr,iso,(n,v)=>completa(n,v,compras),(n,v)=>completa(n,v,comprov),meu);
+  const R2=v=>Math.round(v*100)/100,cred=R2(tr.filter(t=>t.valor>0).reduce((a,t)=>a+t.valor,0)),deb=R2(-tr.filter(t=>t.valor<0).reduce((a,t)=>a+t.valor,0));
+  const confere=resumo.cred!=null&&resumo.deb!=null?Math.abs(cred-resumo.cred)<.005&&Math.abs(deb-resumo.deb)<.005:saldoIni!=null&&saldoFim!=null&&Math.abs(R2(saldoIni+cred-deb)-saldoFim)<.005;
+  return{tipo:'extrato',banco:'Santander',mes:ano+'-'+pad(mes),brutas,cred,deb,confere};
+}
+// regras do extrato Santander (vale para o extrato mensal e para o exportado por período)
+// tr: {dia:'dd/mm', l1: 1ª linha, l2: linha de baixo, valor}; meu(nome): 2 = é o titular, 1 = parece (só o primeiro nome bate)
+function santanderBrutas(tr,iso,nomeCompra,nomePix,meu){
+  return tr.map(t=>{
+    const l1=semAc(t.l1).toUpperCase(),l2=t.l2,lanc=iso(t.dia,t),b={data:lanc,valor:t.valor,desc:'',forma:t.valor<0?'pix':''};let fav='';
+    if(/^DEBITO VISA ELECTRON|^COMPRA CARTAO DEB/.test(l1)){b.forma='deb';const m=l2.match(/^(\d{2}\/\d{2})\s+(.*)$/);if(m){b.data=iso(m[1],t);b.desc=nomeBonito(nomeCompra(m[2],t.valor).replace(/^(MP|PAG|PG|IZ|SUMUP|EC|EBN|MERCPAGO)\s?[*.]\s?/i,''))}else b.desc=l2||t.l1;if(b.data.slice(0,7)!==lanc.slice(0,7))b.nota='compra de '+dataBR(b.data)}
+    else if(/^PIX ENVIADO/.test(l1)){fav=/OPEN FINANCE/.test(l1)&&l2?l2:t.l1.replace(/^PIX ENVIADO\s*/i,'')||l2;b.desc='Pix para '+nomeBonito(nomePix(fav,t.valor))}
     else if(/^PIX RECEBIDO/.test(l1)){fav=t.l1.replace(/^PIX RECEBIDO\s*/i,'')||l2;b.desc='Pix de '+nomeBonito(fav)}
     else if(/^PAGAMENTO DE BOLETO|^PAGTO BOLETO|^PAGAMENTO DE TITULO/.test(l1)){b.forma='conta';b.desc='Boleto '+nomeBonito(l2);
       if(/BANCO SANTANDER|SANTANDER CART/i.test(l2)){b.ok=false;b.nota='fatura do cartão: as compras entram pela fatura';b.desc='Fatura do cartão Santander'}else b.fixa=true}
+    else if(/^PAGAMENTO CARTAO|^PAGTO CARTAO|^PAG CARTAO|^PAGAMENTO DE FATURA/.test(l1)){b.forma='conta';b.ok=false;b.nota='fatura do cartão: as compras entram pela fatura';b.desc='Fatura do cartão Santander'}
     else if(/^DEBITO AUTOM/.test(l1)){b.forma='conta';b.desc='Débito automático '+nomeBonito(l2);b.fixa=true}
     else if(/^LIQUIDO DE VENCIMENTO|^SALARIO|^PROVENTOS|^PAGAMENTO DE SALARIO/.test(l1)){b.tp='c';b.desc='Salário'}
     else if(/^RESG(ATE)? POUP|^TRANSFERENCIA PROGRAMADA|^APLICACAO POUP|^TRANSF.*POUP/.test(l1)){b.ok=false;b.nota='entre suas contas';b.desc=/^RESG/.test(l1)?'Resgate da poupança':'Transferência para a poupança'}
@@ -1441,12 +1450,41 @@ function lerSantanderPDF(L){
     else if(/^JUROS|^ENCARGOS/.test(l1)){b.forma='conta';b.desc='Juros do cheque especial'}
     else if(/^REMUNERACAO APLICACAO/.test(l1))b.desc='Rendimento da aplicação automática';
     else{b.desc=nomeBonito((t.l1+(l2?' '+l2:'')).trim());fav=l2}
-    if(fav&&meu(fav)){b.ok=false;b.nota='entre suas contas'}
+    const eu=fav?meu(fav):0;if(eu){b.ok=false;b.nota=eu>1?'entre suas contas':'parece entre suas contas (tem o seu nome)'}
     b.desc=b.desc.replace(/\s+/g,' ').trim();
     return b;
   });
+}
+// extrato do Santander exportado por período ("EXTRATO DE CONTA" › "DETALHE DOS MOVIMENTOS": Data, Descrição, Valor, Saldo)
+// cada lançamento: título acima da linha da data, detalhe (nome, loja) abaixo; às vezes tudo na linha da data
+function lerSantanderPeriodoPDF(L){
+  const CAB=/^Data Descrição Valor Saldo$/;
+  if(!L.some(l=>/^EXTRATO DE CONTA$/i.test(l.t))||!L.some(l=>/^DETALHE DOS MOVIMENTOS$/i.test(l.t))||!L.some(l=>CAB.test(l.t)))return null;
+  const rs=s=>{const m=String(s||'').replace(/\s+/g,'').match(/^(-?)R\$([\d.]+,\d{2})$/);return m?(m[1]?-1:1)*+m[2].replace(/\./g,'').replace(',','.'):null};
+  let ano=0,mes=0,titular='',resumo=null;
+  L.forEach((l,k)=>{let m;
+    if(!ano&&(m=l.t.match(/Per[ií]odo:\s*\d{2}\/\d{2}\/\d{4}\s*a\s*\d{2}\/(\d{2})\/(\d{4})/))){mes=+m[1];ano=+m[2]}
+    if(!titular&&(m=l.t.match(/^Nome:\s*(.+)$/)))titular=chaveNome(m[1]);
+    if(!resumo&&/^Saldo inicial Entradas Sa[ií]das Saldo final$/i.test(l.t)&&L[k+1]){const v=[...L[k+1].t.replace(/\s+/g,'').matchAll(/(-?)R\$([\d.]+,\d{2})/g)].map(m=>(m[1]?-1:1)*+m[2].replace(/\./g,'').replace(',','.'));if(v.length===4)resumo={ini:v[0],cred:v[1],deb:v[2],fim:v[3]}}
+  });
+  if(!ano){ano=+S.ym.slice(0,4);mes=+S.ym.slice(5,7)}
+  // dd/mm sem ano: o ano que deixa a data até a do lançamento (ou até o fim do período)
+  const iso=(dm,t)=>{const[d,m]=dm.split('/').map(Number),a=t&&t.ano||ano,ms=t&&t.mes||mes;return(m>ms?a-1:a)+'-'+pad(m)+'-'+pad(d)};
+  const meu=n=>{const k=chaveNome(n);if(k.length<8||!titular)return 0;if(titular.length>=8)return titular.startsWith(k)||k.startsWith(titular)?2:0;return k.startsWith(titular)?1:0};
+  let col=null,cur=null,pend='';const tr=[];
+  for(const l of L){
+    if(CAB.test(l.t)){col=l.itens.map(i=>i.x);continue}
+    if(!col||l.margem)continue;
+    const c=[[],[],[],[]];
+    for(const it of l.itens)c[col.reduce((a,x,j)=>it.x+2>=x?j:a,0)].push(it.s);
+    const data=c[0].join(' '),desc=c[1].join(' ').trim(),valor=rs(c[2].join('')),dm=data.match(/^(\d{2}\/\d{2})\/(\d{4})$/);
+    if(dm&&valor!==null){cur={dia:dm[1],ano:+dm[2],mes:+dm[1].slice(3),l1:(desc||pend).toUpperCase(),l2:'',valor,y:l.y,p:l.p};pend='';tr.push(cur);continue}
+    if(!desc||c[2].length||c[0].length)continue;
+    if(cur&&!cur.l2&&cur.p===l.p&&cur.y-l.y<9)cur.l2=desc.toUpperCase();else pend=desc;
+  }
+  const brutas=santanderBrutas(tr,iso,n=>n,n=>n,meu);
   const R2=v=>Math.round(v*100)/100,cred=R2(tr.filter(t=>t.valor>0).reduce((a,t)=>a+t.valor,0)),deb=R2(-tr.filter(t=>t.valor<0).reduce((a,t)=>a+t.valor,0));
-  const confere=resumo.cred!=null&&resumo.deb!=null?Math.abs(cred-resumo.cred)<.005&&Math.abs(deb-resumo.deb)<.005:saldoIni!=null&&saldoFim!=null&&Math.abs(R2(saldoIni+cred-deb)-saldoFim)<.005;
+  const confere=!!resumo&&Math.abs(cred-resumo.cred)<.005&&Math.abs(deb-resumo.deb)<.005&&Math.abs(R2(resumo.ini+cred-deb)-resumo.fim)<.005;
   return{tipo:'extrato',banco:'Santander',mes:ano+'-'+pad(mes),brutas,cred,deb,confere};
 }
 // nome da loja como aparece na fatura: tira prefixos de maquininha e códigos de reserva
@@ -1713,7 +1751,7 @@ function abrirImportar(){
     st.txt='';st.pdf=null;st.linhas=[];$('#iTxt').value='';$('#iOk').disabled=true;
     $('#iPrev').innerHTML='<p class="small muted">Lendo o PDF aqui no seu aparelho…</p>';
     try{
-      const L=await linhasPDF(await f.arrayBuffer()),r=lerSantanderFaturaPDF(L)||lerSantanderPDF(L)||lerNubankFaturaPDF(L)||lerNubankExtratoPDF(L);
+      const L=await linhasPDF(await f.arrayBuffer()),r=lerSantanderFaturaPDF(L)||lerSantanderPDF(L)||lerSantanderPeriodoPDF(L)||lerNubankFaturaPDF(L)||lerNubankExtratoPDF(L);
       if(!r||!r.brutas.length){$('#iPrev').innerHTML='<p class="neg small">Não reconheci este PDF. Por enquanto o app lê o extrato e a fatura do cartão do Santander e do Nubank. De outros bancos, exporte em CSV ou OFX.</p>';return}
       origem(r.tipo);st.pdf=r;st.linhas=monta(r.brutas,r.tipo);prev();
     }catch(e){$('#iPrev').innerHTML='<p class="neg small">'+(e&&e.name==='PasswordException'?'Este PDF tem senha. Salve uma cópia sem senha no app do banco e tente de novo.':'Não consegui ler o PDF. Confira a internet (o leitor de PDF é baixado na primeira vez) e tente de novo.')+'</p>'}
