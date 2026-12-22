@@ -392,13 +392,13 @@ input,select,textarea{box-sizing:border-box;max-width:100%}
 input[type=month],input[type=date]{-webkit-appearance:none;appearance:none;display:block;min-width:0;text-align:left;line-height:1.2}
 input[type=month]::-webkit-date-and-time-value,input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}
 .fgrid{align-items:end}
-/* barra inferior: o nome mais longo sempre cabe */
+/* barra inferior: cada botão tem a largura do nome mais uma folga igual, para o nome longo (Lançamentos) não encostar na borda do destaque */
 @media(max-width:820px){
  .dock{gap:2px;padding:5px}
- .dock button{flex:1 1 0;min-width:max-content;padding:0 6px;font-size:11px;letter-spacing:-.01em;white-space:nowrap}
+ .dock button{flex:1 1 auto;min-width:max-content;padding:0 10px;font-size:11px;letter-spacing:-.01em;white-space:nowrap}
  .dock button.plus{flex:0 0 54px;min-width:54px}
 }
-@media(max-width:360px){.dock button{font-size:10px;padding:0 4px}}
+@media(max-width:360px){.dock button{font-size:10px;padding:0 7px}}
 /* aviso (toast): texto à esquerda, botões alinhados ao centro */
 .toast{width:min(460px,calc(100% - 24px));max-width:none;box-sizing:border-box;padding:10px 8px 10px 16px;gap:6px;align-items:center;font-size:15px;line-height:1.4}
 .toast>span{flex:1;min-width:0}
