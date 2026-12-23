@@ -54,8 +54,8 @@ img{max-width:100%;display:block}
 .selos{display:flex;flex-wrap:wrap;gap:10px 18px;margin:0 0 26px;color:#cfdeee;font-size:15px}
 .selos span{display:inline-flex;align-items:center;gap:8px}
 .selos .ic{width:19px;height:19px;color:#8fd3a8}
-.fone{grid-area:fone;justify-self:center;align-self:center;border:7px solid #0c1b2b;border-radius:34px;overflow:hidden;background:#0c1b2b;box-shadow:0 10px 40px #0005;height:min(620px,calc(100vh - 150px));height:min(620px,calc(100svh - 150px));aspect-ratio:393/852}
-.fone img{width:100%;height:100%;object-fit:cover;object-position:top}
+.fone{grid-area:fone;justify-self:center;align-self:center;border:7px solid #0c1b2b;border-radius:34px;overflow:hidden;background:#0c1b2b;box-shadow:0 10px 40px #0005;width:min(280px,calc((100vh - 164px)*.429 + 14px));width:min(280px,calc((100svh - 164px)*.429 + 14px))}
+.fone img,.tela img{width:100%;height:auto}
 
 /* escolha do celular */
 .escolha{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:28px;max-width:640px}
@@ -108,10 +108,9 @@ b.t{color:var(--ink);font-weight:600}
 .bens{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:26px 48px;margin-top:28px}
 .bem{display:grid;grid-template-columns:44px minmax(0,1fr);gap:14px}
 .bem p{color:var(--mute);margin-top:3px}
-.telas{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:24px auto 0;max-width:560px}
+.telas{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:24px auto 0;max-width:min(560px,calc((100vh - 300px)*.858 + 40px))}
 .telas figure{margin:0}
-.tela{border:6px solid #0c1b2b;border-radius:26px;overflow:hidden;aspect-ratio:393/760;background:#0c1b2b}
-.tela img{width:100%;height:100%;object-fit:cover;object-position:top}
+.tela{border:6px solid #0c1b2b;border-radius:26px;overflow:hidden;background:#0c1b2b}
 figcaption{font-size:14px;color:var(--mute);margin-top:8px;text-align:center}
 
 /* dicas */
@@ -141,7 +140,7 @@ figcaption{font-size:14px;color:var(--mute);margin-top:8px;text-align:center}
  .troca button{min-height:40px}
  ol.lista li{padding-bottom:14px}
  ol.lista p{font-size:15px;line-height:1.42}
- .fone{height:auto;width:min(49vw,calc((100vh - 256px)*.461));width:min(49vw,calc((100svh - 256px)*.461),300px);border-width:5px;border-radius:26px}
+ .fone{width:min(49vw,calc((100vh - 266px)*.429 + 10px));width:min(49vw,calc((100svh - 266px)*.429 + 10px),300px);border-width:5px;border-radius:26px}
  .passos{grid-template-columns:minmax(0,1fr);margin-top:18px}
  .print{max-width:min(100%,300px)}
  .tres,.dicas,.bens{grid-template-columns:minmax(0,1fr)}
@@ -155,7 +154,7 @@ figcaption{font-size:14px;color:var(--mute);margin-top:8px;text-align:center}
  .dicas{margin-top:14px}
  .dica{padding:10px 0}
  .dica:last-child p{padding-right:44px}
- .telas{gap:12px;margin-top:18px}
+ .telas{gap:12px;margin-top:18px;max-width:420px}
 }
 @media(prefers-reduced-motion:no-preference){
  .cta{transition:transform .15s}.cta:hover{transform:translateY(-2px)}
@@ -214,7 +213,7 @@ figcaption{font-size:14px;color:var(--mute);margin-top:8px;text-align:center}
    </div>
    <a class="cta" id="abrir" href="https://carteirapessoal.github.io/" target="_blank" rel="noopener">Abrir o app<svg class="ic"><use href="#i-arrow"/></svg></a>
   </div>
-  <div class="fone"><img src="img/inicio.jpg" alt="Tela inicial do app no celular, com o lembrete Pague-se primeiro e a lista Primeiros passos" width="393" height="852"></div>
+  <div class="fone"><img src="img/inicio.jpg?v=2" alt="Tela inicial do app no celular, com o lembrete Pague-se primeiro e a lista Primeiros passos" width="786" height="1832"></div>
  </div>
 </header>
 
@@ -334,8 +333,8 @@ figcaption{font-size:14px;color:var(--mute);margin-top:8px;text-align:center}
   <h2>Veja por dentro</h2>
   <p class="lead">Telas com dados de exemplo.</p>
   <div class="telas">
-   <figure><div class="tela"><img src="img/lancar.jpg" alt="Tela de nova despesa com valor, descrição, data, categoria e forma de pagamento" width="393" height="852"></div><figcaption>Lançar um gasto</figcaption></figure>
-   <figure><div class="tela"><img src="img/relatorio.jpg" alt="Relatório de gastos por categoria com o percentual de cada uma e a meta" width="393" height="852"></div><figcaption>Gastos por categoria</figcaption></figure>
+   <figure><div class="tela"><img src="img/lancar.jpg?v=2" alt="Tela de nova despesa com valor, descrição, data, categoria e forma de pagamento" width="786" height="1832"></div><figcaption>Lançar um gasto</figcaption></figure>
+   <figure><div class="tela"><img src="img/relatorio.jpg?v=2" alt="Relatório de gastos por categoria com o percentual de cada uma e a meta" width="786" height="1832"></div><figcaption>Gastos por categoria</figcaption></figure>
   </div>
  </div>
 </section>
