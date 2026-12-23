@@ -1409,7 +1409,27 @@ function linhasCSV(txt){
 }
 // OFX: cada transação traz um código único do banco (FITID); guardado como ref (banco-conta:código) para nunca lançar duas vezes
 function lerOFX(txt){const g0=k=>((txt.match(new RegExp('<'+k+'>([^<\\r\\n]*)','i'))||[])[1]||'').trim(),conta=[g0('BANKID'),g0('ACCTID')].filter(Boolean).join('-');
-  return [...txt.matchAll(/<STMTTRN>([\s\S]*?)(<\/STMTTRN>|(?=<STMTTRN>))/gi)].map(m=>{const g=k=>((m[1].match(new RegExp('<'+k+'>([^<\\r\\n]*)','i'))||[])[1]||'').trim(),fit=g('FITID');return{data:lerData(g('DTPOSTED')),desc:nomeBonito(g('MEMO')||g('NAME')),valor:lerValor(g('TRNAMT')),ref:fit?(conta?conta+':':'')+fit:''}})}
+  const l=[...txt.matchAll(/<STMTTRN>([\s\S]*?)(<\/STMTTRN>|(?=<STMTTRN>))/gi)].map(m=>{const g=k=>((m[1].match(new RegExp('<'+k+'>([^<\\r\\n]*)','i'))||[])[1]||'').trim(),fit=g('FITID');return{data:lerData(g('DTPOSTED')),desc:nomeBonito(g('MEMO')||g('NAME')),valor:lerValor(g('TRNAMT')),ref:fit?(conta?conta+':':'')+fit:''}});
+  // o banco às vezes repete o código em linhas diferentes (Nubank: IOF, multa e valor pendente) e em cada parcela da mesma compra: o valor ou a parcela completam o código.
+  // ref0 guarda o código puro, que é como as importações antigas foram salvas
+  const vezes={};l.forEach(x=>{if(x.ref)vezes[x.ref]=(vezes[x.ref]||0)+1});
+  l.forEach(x=>{if(!x.ref)return;const c=x.ref,p=x.desc.match(RE_PARCELA);if(vezes[c]>1)x.ref+=':'+Math.round(Math.abs(x.valor)*100);if(p&&+p[2]>1)x.ref+=':p'+(+p[1]);else if(x.ref!==c)x.ref0=c});
+  return l}
+const RE_PARCELA=/\s*-?\s*Parcela (\d+)\/(\d+)\s*$/i;
+// fatura do cartão em OFX: compras, encargos, pagamento e saldo anterior, com as mesmas regras do PDF
+function lerFaturaOFX(txt){
+  if(!/<CREDITCARDMSGSRSV1>|<CCSTMTRS>/i.test(txt))return null;
+  const R2=v=>Math.round(v*100)/100,g0=k=>((txt.match(new RegExp('<'+k+'>([^<\\r\\n]*)','i'))||[])[1]||'').trim(),l=lerOFX(txt).filter(x=>x.data&&x.valor);
+  if(!l.length)return null;
+  // o sinal muda de banco para banco: o pagamento é crédito; sem pagamento na lista, a maioria das linhas é compra
+  const pg=l.find(x=>/^pagamento (recebido|efetuado|de fatura|da fatura)|^pagto\b/i.test(x.desc)),compraNeg=pg?pg.valor>0:l.filter(x=>x.valor<0).length*2>=l.length;
+  const tr=l.map(x=>{const v=compraNeg?-x.valor:x.valor;return{...x,valor:v,cartao:'',sec:(v<0&&/pagamento|pagto\b/i.test(x.desc))||/^(iof (por|de) (fatura )?atras|(multa|juros|encargos|mora)\b|valor pendente|saldo (em atraso|(da |do )?(fatura|m[eê]s) anterior))/i.test(x.desc)?'pag':'comp'}});
+  const brutas=classificaFatura(tr),compras=brutas.filter(b=>!b.pag&&!b.cred&&!b.enc&&!b.anula),desp=R2(compras.reduce((a,b)=>a+b.valor,0));
+  const enc=R2(brutas.filter(b=>b.enc).reduce((a,b)=>a+b.valor,0)),cred=R2(brutas.filter(b=>b.cred&&!b.anula).reduce((a,b)=>a+b.valor,0)),sal=g0('BALAMT'),total=sal?Math.abs(lerValor(sal)):null;
+  const org=g0('ORG');
+  return{tipo:'fatura',ofx:true,banco:/^NU (PAGAMENTOS|FINANCEIRA)|NUBANK/i.test(org)?'Nubank':nomeBonito(org)||'(OFX)',venc:'',brutas,compras:compras.length,desp,enc,total,confere:total!==null&&Math.abs(R2(desp+enc-cred)-total)<.005,
+    fut:R2(brutas.filter(b=>b.parc).reduce((a,b)=>a+b.valor*(b.parc.n-b.parc.i),0)),parcelas:brutas.filter(b=>b.parc&&b.parc.n>b.parc.i).length,cartoes:{}};
+}
 /* ---------- extrato em PDF: lido no próprio aparelho com o pdf.js (Mozilla); o arquivo não sai dele ---------- */
 const PDFJS='https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/legacy/build/';
 function carregaPDFjs(){
@@ -1647,6 +1667,32 @@ function lerSantanderFaturaPDF(L){
 /* ---------- Nubank em PDF: fatura do cartão e extrato da conta (uma coluna, datas "27 OUT") ---------- */
 const MES3=MESES.map(m=>semAc(m).slice(0,3).toUpperCase());
 const numNu=s=>{const m=String(s||'').trim().match(/^([−-])?\s*(?:R\$\s?)?([+-])?\s*([\d.]+,\d{2})$/);return m?(m[1]||m[2]==='-'?-1:1)*+m[3].replace(/\./g,'').replace(',','.'):null};
+// tr: [{data,desc,valor (compra positiva, crédito negativo),sec:'comp'|'pag',cartao,ref}]
+const RE_PENDENTE=/^(valor pendente|saldo (da |do )?(fatura|m[eê]s) anterior)/i;
+function classificaFatura(tr){
+  const brutas=tr.map(x=>({data:x.data,valor:Math.abs(x.valor),desc:'',forma:'cc',tp:'d',...(x.ref?{ref:x.ref,ref0:x.ref0}:{}),x}));
+  // em "Pagamentos e Financiamentos" o banco lança pares que se anulam (saldo em atraso e crédito, juros e encerramento)
+  const pagS=brutas.filter(b=>b.x.sec==='pag'&&!/^(Pagamento (em|recebido|efetuado)\b|Pagto\b)/i.test(b.x.desc)&&!RE_PENDENTE.test(b.x.desc));
+  pagS.filter(b=>b.x.valor>0).forEach(a=>{const c=pagS.find(c=>c.x.valor<0&&!c.par&&Math.abs(c.valor-a.valor)<.005);if(c){a.par=c.x.desc;c.par=a.x.desc}});
+  brutas.forEach(b=>{const x=b.x,t=semAc(x.desc).toUpperCase();let p;
+    if(x.sec==='pag'){
+      if(/^PAGAMENTO EM\b/.test(t)||(x.valor<0&&/PAGAMENTO|PAGTO/.test(t))){b.ok=false;b.pag=1;b.desc='Pagamento da fatura';b.nota='pagamento da fatura anterior: fica de fora'}
+      else if(RE_PENDENTE.test(x.desc)){b.ok=false;b.anula=1;b.desc=nomeBonito(x.desc);b.nota='saldo da fatura anterior: não é gasto novo, fica de fora'}
+      else if(b.par){b.ok=false;b.anula=1;b.desc=nomeBonito(x.desc);b.nota='lançamento do banco que se anula com "'+nomeBonito(b.par)+'"'}
+      else if(x.valor<0){b.tp='r';b.ok=false;b.cred=1;b.desc='Crédito: '+nomeBonito(x.desc);b.nota='crédito do banco: fica de fora'}
+      else{b.enc=1;b.desc=/^IOF/.test(t)?'IOF do cartão'+(/ATRASO/.test(t)?' por atraso':''):/^MULTA/.test(t)?'Multa por atraso do cartão':/^(JUROS|ENCARGOS|MORA)/.test(t)?'Juros e encargos do cartão':nomeBonito(x.desc);if(/ATRASO|MULTA|JUROS/.test(t))b.nota='encargo por atraso: dá para evitar pagando até o vencimento'}
+    }else if(x.valor<0){b.tp='r';b.ok=false;b.cred=1;b.desc='Estorno: '+limpaLoja(x.desc);b.nota='estorno ou crédito: se a compra já está no app, apague ou edite ela'}
+    else{
+      if(p=x.desc.match(RE_PARCELA)){if(+p[2]>1)b.parc={i:+p[1],n:+p[2]};x.desc=x.desc.slice(0,p.index)}
+      b.desc=/^IOF/i.test(x.desc)?'IOF de compra no exterior':limpaLoja(x.desc.replace(/\s+-\s*$/,''));
+    }
+    if(x.cartao&&x.sec==='comp')b.cartao=x.cartao;delete b.x;
+  });
+  // estorno de uma compra desta fatura: os dois ficam de fora
+  brutas.filter(b=>b.cred&&!b.anula).forEach(c=>{const a=brutas.find(b=>!b.cred&&!b.pag&&!b.enc&&!b.anula&&b.ok!==false&&Math.abs(b.valor-c.valor)<.005);if(a){a.ok=false;a.nota='estornada nesta fatura';c.nota='estorno de "'+a.desc+'": os dois ficam de fora'}});
+  brutas.forEach(b=>delete b.par);
+  return brutas;
+}
 function lerNubankFaturaPDF(L){
   if(!L.some(l=>/^RESUMO DA FATURA ATUAL$/.test(l.t))||!L.some(l=>/^TRANSAÇÕES\b/.test(l.t)))return null;
   const R2=v=>Math.round(v*100)/100,dt=(d,m,y)=>y+'-'+pad(m)+'-'+pad(+d);let m,venc='',fim='';
@@ -1673,26 +1719,7 @@ function lerNubankFaturaPDF(L){
     let cartao='';const desc=s.slice(1,-1).filter(x=>{const c=x.match(/^[•*.]{2,}\s?(\d{4})$/);if(c){cartao=c[1];return false}return true}).join(' ').replace(/\s+/g,' ').trim();
     if(desc)tr.push({data:quando(m[1],MES3.indexOf(m[2])+1),desc,valor:v,sec,cartao});
   }
-  const brutas=tr.map(x=>({data:x.data,valor:Math.abs(x.valor),desc:'',forma:'cc',tp:'d',x}));
-  // em "Pagamentos e Financiamentos" o banco lança pares que se anulam (saldo em atraso e crédito, juros e encerramento)
-  const pagS=brutas.filter(b=>b.x.sec==='pag'&&!/^Pagamento em\b/i.test(b.x.desc));
-  pagS.filter(b=>b.x.valor>0).forEach(a=>{const c=pagS.find(c=>c.x.valor<0&&!c.par&&Math.abs(c.valor-a.valor)<.005);if(c){a.par=c.x.desc;c.par=a.x.desc}});
-  brutas.forEach(b=>{const x=b.x,t=semAc(x.desc).toUpperCase();let p;
-    if(x.sec==='pag'){
-      if(/^PAGAMENTO EM\b/.test(t)||(x.valor<0&&/PAGAMENTO/.test(t))){b.ok=false;b.pag=1;b.desc='Pagamento da fatura';b.nota='pagamento da fatura anterior: fica de fora'}
-      else if(b.par){b.ok=false;b.anula=1;b.desc=nomeBonito(x.desc);b.nota='lançamento do banco que se anula com "'+nomeBonito(b.par)+'"'}
-      else if(x.valor<0){b.tp='r';b.ok=false;b.cred=1;b.desc='Crédito: '+nomeBonito(x.desc);b.nota='crédito do banco: fica de fora'}
-      else{b.enc=1;b.desc=/^IOF/.test(t)?'IOF do cartão'+(/ATRASO/.test(t)?' por atraso':''):/^MULTA/.test(t)?'Multa por atraso do cartão':/^(JUROS|ENCARGOS|MORA)/.test(t)?'Juros e encargos do cartão':nomeBonito(x.desc);if(/ATRASO|MULTA|JUROS/.test(t))b.nota='encargo por atraso: dá para evitar pagando até o vencimento'}
-    }else if(x.valor<0){b.tp='r';b.ok=false;b.cred=1;b.desc='Estorno: '+limpaLoja(x.desc);b.nota='estorno ou crédito: se a compra já está no app, apague ou edite ela'}
-    else{
-      if(p=x.desc.match(/\s*-?\s*Parcela (\d+)\/(\d+)\s*$/i)){if(+p[2]>1)b.parc={i:+p[1],n:+p[2]};x.desc=x.desc.slice(0,p.index)}
-      b.desc=/^IOF/i.test(x.desc)?'IOF de compra no exterior':limpaLoja(x.desc.replace(/\s+-\s*$/,''));
-    }
-    if(x.cartao&&x.sec==='comp')b.cartao=x.cartao;delete b.x;
-  });
-  // estorno de uma compra desta fatura: os dois ficam de fora
-  brutas.filter(b=>b.cred&&!b.anula).forEach(c=>{const a=brutas.find(b=>!b.cred&&!b.pag&&!b.enc&&!b.anula&&b.ok!==false&&Math.abs(b.valor-c.valor)<.005);if(a){a.ok=false;a.nota='estornada nesta fatura';c.nota='estorno de "'+a.desc+'": os dois ficam de fora'}});
-  brutas.forEach(b=>delete b.par);
+  const brutas=classificaFatura(tr);
   const compras=brutas.filter(b=>!b.pag&&!b.cred&&!b.enc&&!b.anula),desp=R2(compras.reduce((a,b)=>a+b.valor,0));
   const estornos=R2(tr.filter(x=>x.sec==='comp'&&x.valor<0).reduce((a,x)=>a+x.valor,0)),enc=R2(brutas.filter(b=>b.enc).reduce((a,b)=>a+b.valor,0));
   const fut=R2(brutas.filter(b=>b.parc).reduce((a,b)=>a+b.valor*(b.parc.n-b.parc.i),0)),cartoes={};
@@ -1780,7 +1807,7 @@ function monta(brutas,origem){
     const forma=b.forma||(origem==='fatura'?'cc':'pix');
     // já lançado: mesmo código do banco (OFX); sem código, mesmo valor, mesmo sentido e data até 3 dias de diferença (cada lançamento antigo vale para um só).
     // dois lançamentos com códigos diferentes nunca são o mesmo
-    const ja=b.ok!==false&&(b.ref&&ex.find(i=>!usados.has(i)&&i.ref===b.ref)||ex.find(i=>!usados.has(i)&&!(b.ref&&i.ref)&&R(i.valor)===v&&ENTRA(i.tipo)===ENTRA(tipo)&&Math.abs(dia(i.data)-dia(b.data))<=3*864e5));
+    const ja=b.ok!==false&&(b.ref&&ex.find(i=>!usados.has(i)&&(i.ref===b.ref||b.ref0&&i.ref===b.ref0&&R(i.valor)===v))||ex.find(i=>!usados.has(i)&&!(b.ref&&i.ref)&&R(i.valor)===v&&ENTRA(i.tipo)===ENTRA(tipo)&&Math.abs(dia(i.data)-dia(b.data))<=3*864e5));
     if(ja)usados.add(ja);
     const fixa=!ja&&tipo==='d'&&b.ok!==false&&(b.fixa||pareceFixa(b.desc));
     const nota=ja?'já lançado'+(ja.desc&&ja.desc.toLowerCase()!==String(b.desc).toLowerCase()?' como "'+ja.desc+'"':''):fixa?'conta fixa? já entra no planejamento':b.nota||'';
@@ -1797,14 +1824,14 @@ function abrirImportar(){
   <label>Ou cole as linhas aqui (dá para copiar direto de uma planilha)<textarea id="iTxt" placeholder="Data;Descrição;Valor&#10;05/12/2026;Mercado Dia;-152,30"></textarea></label>
   <div id="iPrev"></div>
   <button id="iOk" style="width:100%;min-height:54px;justify-content:center" disabled>${I('check')} Importar</button>`);
-  const aj={extrato:'No app do banco, exporte o extrato em CSV ou OFX. Do Santander e do Nubank, também serve o PDF do extrato, lido aqui no seu aparelho. Saídas viram despesas e entradas viram receitas. Salário vira contracheque, e das outras entradas o app sugere guardar 80%.',fatura:'Do Santander e do Nubank, serve o PDF da fatura, lido aqui no seu aparelho. De outros bancos, exporte a fatura em CSV. Cada compra vira uma despesa no cartão de crédito, e compras parceladas já trazem as próximas parcelas, uma por mês. O pagamento da fatura fica de fora.',
+  const aj={extrato:'No app do banco, exporte o extrato em CSV ou OFX. Do Santander e do Nubank, também serve o PDF do extrato, lido aqui no seu aparelho. Saídas viram despesas e entradas viram receitas. Salário vira contracheque, e das outras entradas o app sugere guardar 80%.',fatura:'Serve a fatura em OFX ou CSV. Do Santander e do Nubank, também serve o PDF, lido aqui no seu aparelho. Cada compra vira uma despesa no cartão de crédito, e compras parceladas já trazem as próximas parcelas, uma por mês. O pagamento da fatura fica de fora.',
     modelo:'Receitas importadas seguem a sugestão de guardar 80% do extra. Use as colunas Data, Descrição, Valor, Categoria, Pagamento e Tipo (Despesa ou Receita). Só Data, Descrição e Valor são obrigatórias. Cabeçalho para copiar: Data;Descrição;Valor;Categoria;Pagamento;Tipo'};
   const prev=()=>{
     const L=st.linhas;$('#iAjuda').textContent=aj[st.origem];
     const sel=L.filter(x=>x.ok),tot=R(sel.filter(x=>x.tipo==='d').reduce((a,x)=>a+x.valor,0));
     const F=st.pdf,cs=F&&F.cartoes?Object.entries(F.cartoes):[];
     const pd=!F?'':`<p class="small ${F.confere?'':'neg'}" style="margin:0 0 6px">${F.confere?I('check')+' ':''}${F.tipo==='fatura'
-      ?`Fatura do cartão ${esc(F.banco)}${F.venc?', vencimento '+dataBR(F.venc)+'/'+F.venc.slice(0,4):''}: ${F.compras} ${F.compras>1?'compras lidas':'compra lida'}, ${brl(F.desp)}. ${F.confere?'O total bate com o resumo da fatura.':'O total não bateu com o resumo da fatura. Confira antes de importar.'}${F.enc?` Também há ${brl(F.enc)} de juros, multa ou IOF.`:''}`
+      ?`Fatura do cartão ${esc(F.banco)}${F.venc?', vencimento '+dataBR(F.venc)+'/'+F.venc.slice(0,4):''}: ${F.compras} ${F.compras>1?'compras lidas':'compra lida'}, ${brl(F.desp)}. ${F.confere?(F.ofx?'O total bate com o saldo do arquivo.':'O total bate com o resumo da fatura.'):F.ofx?'Não deu para conferir com o saldo do arquivo. Compare com a sua fatura antes de importar.':'O total não bateu com o resumo da fatura. Confira antes de importar.'}${F.enc?` Também há ${brl(F.enc)} de juros, multa ou IOF.`:''}`
       :`PDF do ${esc(F.banco)}: ${F.brutas.length} lançamentos lidos. ${F.confere?'Créditos e débitos batem com o resumo do extrato.':'Os totais não bateram com o resumo do extrato. Confira antes de importar.'}`}</p>${F&&F.parcelas?`<p class="small muted" style="margin:0 0 6px">${F.parcelas} ${F.parcelas>1?'compras parceladas continuam':'compra parcelada continua'} nos próximos meses. As próximas parcelas (${brl(F.fut)}) entram junto, uma por mês.</p>`:''}${cs.length>1?`<p class="small muted" style="margin:0 0 6px">Cartões nesta fatura: ${cs.map(([k,c])=>'final '+esc(k)+' ('+brl(c.v)+')').join(', ')}.</p>`:''}`;
     $('#iPrev').innerHTML=L.length?`${pd}<p class="small" style="margin:0 0 8px"><b>${sel.length}</b> de ${L.length} linhas selecionadas · despesas ${brl(tot)}${L.some(x=>!x.ok&&x.nota)?' · as desmarcadas mostram o motivo':''}</p>
     <div style="max-height:46vh;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:0 12px">
@@ -1815,7 +1842,7 @@ function abrirImportar(){
     sh.querySelectorAll('[data-ik]').forEach(c=>c.onchange=()=>{L[c.dataset.ik].ok=c.checked;prev()});
     sh.querySelectorAll('[data-ic]').forEach(c=>{ligaNovaCat(c);c.onchange=()=>{L[c.dataset.ic].cat=c.value}});
   };
-  const ler=txt=>{st.txt=txt;st.pdf=null;st.linhas=interpretar(txt,st.origem);if(txt.trim()&&!st.linhas.length)$('#iPrev').innerHTML='<p class="neg small">Não encontrei linhas com data e valor. Confira se o arquivo tem colunas de data, descrição e valor.</p>';else prev()};
+  const ler=txt=>{st.txt=txt;st.pdf=null;const fo=lerFaturaOFX(txt);if(fo){st.txt='';origem(fo.tipo);st.pdf=fo;st.linhas=monta(fo.brutas,fo.tipo);prev();return}st.linhas=interpretar(txt,st.origem);if(txt.trim()&&!st.linhas.length)$('#iPrev').innerHTML='<p class="neg small">Não encontrei linhas com data e valor. Confira se o arquivo tem colunas de data, descrição e valor.</p>';else prev()};
   const origem=o=>{st.origem=o;sh.querySelectorAll('[data-io]').forEach(x=>{x.classList.toggle('on',x.dataset.io===o);x.setAttribute('aria-checked',x.dataset.io===o)})};
   sh.querySelectorAll('[data-io]').forEach(b=>b.onclick=()=>{origem(b.dataset.io);if(st.pdf){if(st.origem!==st.pdf.tipo){st.pdf=null;st.linhas=[]}prev()}else if(st.txt)ler(st.txt);else prev()});
   // PDF com senha (fatura de alguns bancos): pede a senha e abre de novo; o arquivo é lido de novo a cada tentativa
