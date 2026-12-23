@@ -1792,7 +1792,8 @@ function abrirImportar(){
   const sh=abrirFolha(`<div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">Importar vários lançamentos</h2><button class="link" data-fx>Fechar</button></div>
   <div><label>O que você vai importar?</label><div class="chips" role="radiogroup" id="iOrig">${[['extrato','Extrato da conta'],['fatura','Fatura do cartão'],['modelo','Planilha modelo']].map(([k,n])=>`<button type="button" class="chip ${k==='extrato'?'on':''}" data-io="${k}" role="radio" aria-checked="${k==='extrato'}">${n}</button>`).join('')}</div></div>
   <p class="small muted" id="iAjuda" style="margin:0"></p>
-  <label>Arquivo do banco (CSV, OFX ou PDF do Santander ou do Nubank)<input type="file" id="iArq" accept=".csv,.txt,.ofx,.pdf,text/csv,application/pdf"></label>
+  <label>Arquivo do banco (CSV, OFX ou PDF do Santander ou do Nubank)<input type="file" id="iArq"></label>
+  ${/iPhone|iPad/.test(navigator.userAgent)?'<p class="small muted" style="margin:0">No iPhone, toque em Escolher Arquivo e procure na pasta Downloads.</p>':''}
   <label>Ou cole as linhas aqui (dá para copiar direto de uma planilha)<textarea id="iTxt" placeholder="Data;Descrição;Valor&#10;05/12/2026;Mercado Dia;-152,30"></textarea></label>
   <div id="iPrev"></div>
   <button id="iOk" style="width:100%;min-height:54px;justify-content:center" disabled>${I('check')} Importar</button>`);
@@ -1837,7 +1838,12 @@ function abrirImportar(){
       origem(r.tipo);st.pdf=r;st.linhas=monta(r.brutas,r.tipo);prev();
     }catch(e){if(e&&e.name==='PasswordException'){pedeSenha(f,!!senha);return}$('#iPrev').innerHTML='<p class="neg small">'+('Não consegui ler o PDF. Confira a internet (o leitor de PDF é baixado na primeira vez) e tente de novo.')+'</p>'}
   };
-  $('#iArq').onchange=e=>{const f=e.target.files[0];if(!f)return;if(/\.pdf$/i.test(f.name)||f.type==='application/pdf'){lerPDF(f);return}const r=new FileReader();r.onload=()=>{let t=String(r.result);if(/Ã[¡-ÿ]/.test(t)){const r2=new FileReader();r2.onload=()=>ler(String(r2.result));r2.readAsText(f,'windows-1252');return}ler(t)};r.readAsText(f,'utf-8')};
+  // o campo não filtra por tipo de propósito: o iPhone não conhece .ofx e deixaria esses arquivos fora da lista
+  $('#iArq').onclick=e=>{e.target.value=''};
+  $('#iArq').onchange=e=>{const f=e.target.files[0];if(!f)return;if(/\.pdf$/i.test(f.name)||f.type==='application/pdf'){lerPDF(f);return}
+    if(/^(image|video|audio)\//.test(f.type)||/\.(xlsx?|docx?|zip|rar|jpe?g|png|heic)$/i.test(f.name)){st.txt='';st.pdf=null;st.linhas=[];prev();$('#iPrev').innerHTML='<p class="neg small">Este arquivo não serve. Escolha um OFX, CSV ou PDF do banco.'+(/\.zip$/i.test(f.name)?' Se veio compactado, toque nele no app Arquivos para abrir e escolha o que está dentro.':'')+'</p>';return}
+    // muitos bancos gravam o OFX em windows-1252: lido como utf-8, os acentos viram "\uFFFD"
+    const r=new FileReader();r.onload=()=>{let t=String(r.result);if(/\uFFFD|Ã[¡-ÿ]/.test(t)){const r2=new FileReader();r2.onload=()=>ler(String(r2.result));r2.readAsText(f,'windows-1252');return}ler(t)};r.readAsText(f,'utf-8')};
   $('#iTxt').oninput=e=>{clearTimeout(abrirImportar.t);abrirImportar.t=setTimeout(()=>ler(e.target.value),300)};
   $('#iOk').onclick=()=>{
     const sel=st.linhas.filter(x=>x.ok);if(!sel.length)return;
