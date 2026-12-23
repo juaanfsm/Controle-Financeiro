@@ -35,3 +35,7 @@ button:disabled{opacity:.6}
 a{color:inherit}
 dl{display:grid;grid-template-columns:1fr auto;gap:6px 14px;margin:0 0 8px}
 dt{color:var(--mute)}dd{margin:0;text-align:right;font-weight:600;overflow-wrap:anywhere}
+/* No iPhone a data vem por extenso ("23 de dez. de 2026") e centralizada: precisa da linha inteira. */
+@media(max-width:480px){.dois{grid-template-columns:1fr;gap:14px}}
+input[type=date]{white-space:nowrap}
+input::-webkit-date-and-time-value{text-align:left}
