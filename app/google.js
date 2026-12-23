@@ -67,7 +67,8 @@ function telaEntrar(msg) {
   <button class="lgOk" id="gEntrar" ${window.CLIENTE_GOOGLE ? '' : 'disabled'}>${conta ? 'Continuar com Google' : 'Entrar com Google'}</button>
   ${conta && !n ? '<button class="link" id="gOutra" style="justify-content:center;width:100%">Usar outra conta</button>' : ''}</div>
   ${ios && !instalado ? '<div class="card"><h3>Instalar no iPhone</h3><ol style="margin:0;padding-left:22px"><li>No <b>Safari</b>, toque em <b>Compartilhar</b>. Se não aparecer, toque em <b>⋯</b> primeiro.</li><li>Escolha <b>Adicionar à Tela de Início</b> e deixe <b>Abrir como App Web</b> ligado.</li><li>Abra pelo ícone e entre com o Google por lá.</li></ol></div>' : ''}
-  ${app.loginPts()}</div></div>`;
+  ${app.loginPts()}
+  <p class="mode"><a href="privacidade.html">Política de privacidade</a> · <a href="termos.html">Termos de uso</a></p></div></div>`;
   $('#gEntrar').onclick = () => irAoGoogle(false);
   if ($('#gOutra')) $('#gOutra').onclick = () => { esquecer(); irAoGoogle(false, true); };
 }
