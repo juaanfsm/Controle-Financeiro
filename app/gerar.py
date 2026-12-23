@@ -49,6 +49,7 @@ function gravar(fn,...a){CF.gravar(fn,JSON.parse(JSON.stringify(a)))}
 bloco("addEventListener('beforeunload'", 'function normPerfil(d){', '')
 bloco("    try{google.script.url.getLocation(", '    render();\n', "    if(CF.querLancar()&&S.pid)setTimeout(()=>abrirRapido(),0);\n")
 troca('Abrir planilha</a>${S.atalho', 'Abrir planilha</a><button class="link" data-sair>Sair da conta</button>${S.atalho')
+troca("'Guia curto para mandar junto com o link: autorização do Google e o que o app faz.','https://juaanfsm.github.io/Controle-Financeiro/guia/'", "'Guia curto para mandar junto com o link: como instalar, entrar e o que o app faz.','https://carteirapessoal.github.io/guia/'")
 troca('\nboot();\n', '\nCF.iniciar({boot,marca,toast,S,icone,loginPts});\n')
 if 'google.script' in html:
     raise SystemExit('Sobrou uma chamada do Apps Script.')
