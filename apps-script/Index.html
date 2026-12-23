@@ -374,7 +374,7 @@ details.card[open]>summary{margin-bottom:14px}
 .item .ico.salvo{animation:icoOk .9s ease}@keyframes icoOk{0%{transform:none}35%,75%{transform:rotate(360deg);background:#2f9e5b;color:#fff}100%{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.item .rb.ok.feito svg,.item .ico.salvo{animation:none}}
 .confBar{margin-bottom:12px}.confBar>.ic{flex:none}.confBar .gr{flex:1 1 220px}
-.confAc{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.selBar{position:sticky;top:72px;z-index:4;display:grid;gap:6px;margin-bottom:12px;box-shadow:0 6px 18px #0002;transition:top .55s var(--ease)}.selTop{display:flex;justify-content:space-between;align-items:center;gap:8px}.selTop .link{min-height:36px;padding:0 4px}.selAc{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px}.selAc button{white-space:normal;line-height:1.2;justify-content:center;text-align:center}.top.esc+main .selBar{top:8px}.item .selc{width:40px;height:40px;flex:none;display:grid;place-items:center;margin:0;cursor:pointer}.item .selc input{width:22px;height:22px;margin:0;accent-color:var(--btn);cursor:pointer}.item[data-sel]{cursor:pointer;border-radius:10px;transition:background-color .2s ease}.item.sel{background:color-mix(in srgb,var(--btn) 12%,transparent)}button.perigo{background:var(--red);border-color:var(--red);color:var(--bg)}button.perigo:disabled{opacity:.45}
+.confAc{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.senhaPdf .senhaL{display:flex;gap:8px;margin:10px 0 8px}.senhaPdf .senhaL input{flex:1;min-width:0}.senhaPdf .senhaL button{flex:none;min-width:92px}.senhaPdf #iSenhaOk{width:100%;justify-content:center}.selBar{position:sticky;top:72px;z-index:4;display:grid;gap:6px;margin-bottom:12px;box-shadow:0 6px 18px #0002;transition:top .55s var(--ease)}.selTop{display:flex;justify-content:space-between;align-items:center;gap:8px}.selTop .link{min-height:36px;padding:0 4px}.selAc{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px}.selAc button{white-space:normal;line-height:1.2;justify-content:center;text-align:center}.top.esc+main .selBar{top:8px}.item .selc{width:40px;height:40px;flex:none;display:grid;place-items:center;margin:0;cursor:pointer}.item .selc input{width:22px;height:22px;margin:0;accent-color:var(--btn);cursor:pointer}.item[data-sel]{cursor:pointer;border-radius:10px;transition:background-color .2s ease}.item.sel{background:color-mix(in srgb,var(--btn) 12%,transparent)}button.perigo{background:var(--red);border-color:var(--red);color:var(--bg)}button.perigo:disabled{opacity:.45}
 .confBar>.confAc{grid-column:2/-1}
 [hidden]{display:none!important}
 #lLista .item .gr{flex:1 1 auto}
@@ -1409,8 +1409,9 @@ function carregaPDFjs(){
   // o worker roda na própria página (o navegador não deixa criar um worker vindo de outro site aqui)
   return carregaPDFjs.p||(carregaPDFjs.p=(async()=>{await import(PDFJS+'pdf.worker.min.mjs');const lib=await import(PDFJS+'pdf.min.mjs');lib.GlobalWorkerOptions.workerSrc=PDFJS+'pdf.worker.min.mjs';return lib})().catch(e=>{carregaPDFjs.p=null;throw e}));
 }
-async function linhasPDF(buf){
-  const lib=await carregaPDFjs(),doc=await lib.getDocument({data:new Uint8Array(buf),isEvalSupported:false}).promise,out=[];
+// senha: só para abrir o PDF protegido aqui no aparelho; não é guardada em lugar nenhum
+async function linhasPDF(buf,senha){
+  const lib=await carregaPDFjs(),doc=await lib.getDocument({data:new Uint8Array(buf),isEvalSupported:false,...(senha?{password:senha}:{})}).promise,out=[];
   try{for(let n=1;n<=doc.numPages;n++){
     const pg=await doc.getPage(n),h=pg.view[3]||842,tc=await pg.getTextContent(),ls=[];
     tc.items.filter(i=>i.str&&i.str.trim()).map(i=>({s:i.str.trim(),x:i.transform[4],y:i.transform[5]})).sort((a,b)=>b.y-a.y||a.x-b.x)
@@ -1779,14 +1780,25 @@ function abrirImportar(){
   const ler=txt=>{st.txt=txt;st.pdf=null;st.linhas=interpretar(txt,st.origem);if(txt.trim()&&!st.linhas.length)$('#iPrev').innerHTML='<p class="neg small">Não encontrei linhas com data e valor. Confira se o arquivo tem colunas de data, descrição e valor.</p>';else prev()};
   const origem=o=>{st.origem=o;sh.querySelectorAll('[data-io]').forEach(x=>{x.classList.toggle('on',x.dataset.io===o);x.setAttribute('aria-checked',x.dataset.io===o)})};
   sh.querySelectorAll('[data-io]').forEach(b=>b.onclick=()=>{origem(b.dataset.io);if(st.pdf){if(st.origem!==st.pdf.tipo){st.pdf=null;st.linhas=[]}prev()}else if(st.txt)ler(st.txt);else prev()});
-  const lerPDF=async f=>{
+  // PDF com senha (fatura de alguns bancos): pede a senha e abre de novo; o arquivo é lido de novo a cada tentativa
+  const pedeSenha=(f,errada)=>{
+    $('#iPrev').innerHTML=`<div class="banner senhaPdf" role="group" aria-labelledby="iSenhaT"><div class="gr"><b id="iSenhaT">${errada?'Senha errada. Tente de novo.':'Este PDF tem senha'}</b><br><span class="small">Digite a senha para o app abrir o arquivo aqui no seu aparelho. Ela não é guardada. O banco costuma informar a senha no e-mail ou no app, junto com a fatura.</span>
+      <div class="senhaL"><input id="iSenha" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Senha do PDF" placeholder="Senha do PDF"><button type="button" class="ghost" id="iSenhaVer" aria-pressed="false">Mostrar</button></div>
+      <button type="button" id="iSenhaOk">${I('check')} Abrir PDF</button></div></div>`;
+    const inp=$('#iSenha'),abre=()=>{const v=inp.value;if(!v){treme(inp);inp.focus();return}lerPDF(f,v)};
+    if(errada)treme(inp);setTimeout(()=>{$('#iPrev .senhaPdf').scrollIntoView({block:'center',behavior:reduz()?'auto':'smooth'});inp.focus({preventScroll:true})},60);
+    inp.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();abre()}};
+    $('#iSenhaOk').onclick=abre;
+    $('#iSenhaVer').onclick=e=>{const b=e.currentTarget,v=inp.type==='password';inp.type=v?'text':'password';b.textContent=v?'Esconder':'Mostrar';b.setAttribute('aria-pressed',v);inp.focus()};
+  };
+  const lerPDF=async(f,senha)=>{
     st.txt='';st.pdf=null;st.linhas=[];$('#iTxt').value='';$('#iOk').disabled=true;
-    $('#iPrev').innerHTML='<p class="small muted">Lendo o PDF aqui no seu aparelho…</p>';
+    $('#iPrev').innerHTML='<p class="small muted">'+(senha?'Abrindo o PDF com a senha':'Lendo o PDF')+' aqui no seu aparelho…</p>';
     try{
-      const L=await linhasPDF(await f.arrayBuffer()),r=lerSantanderFaturaPDF(L)||lerSantanderPDF(L)||lerSantanderPeriodoPDF(L)||lerNubankFaturaPDF(L)||lerNubankExtratoPDF(L);
+      const L=await linhasPDF(await f.arrayBuffer(),senha),r=lerSantanderFaturaPDF(L)||lerSantanderPDF(L)||lerSantanderPeriodoPDF(L)||lerNubankFaturaPDF(L)||lerNubankExtratoPDF(L);
       if(!r||!r.brutas.length){$('#iPrev').innerHTML='<p class="neg small">Não reconheci este PDF. Por enquanto o app lê o extrato e a fatura do cartão do Santander e do Nubank. De outros bancos, exporte em CSV ou OFX.</p>';return}
       origem(r.tipo);st.pdf=r;st.linhas=monta(r.brutas,r.tipo);prev();
-    }catch(e){$('#iPrev').innerHTML='<p class="neg small">'+(e&&e.name==='PasswordException'?'Este PDF tem senha. Salve uma cópia sem senha no app do banco e tente de novo.':'Não consegui ler o PDF. Confira a internet (o leitor de PDF é baixado na primeira vez) e tente de novo.')+'</p>'}
+    }catch(e){if(e&&e.name==='PasswordException'){pedeSenha(f,!!senha);return}$('#iPrev').innerHTML='<p class="neg small">'+('Não consegui ler o PDF. Confira a internet (o leitor de PDF é baixado na primeira vez) e tente de novo.')+'</p>'}
   };
   $('#iArq').onchange=e=>{const f=e.target.files[0];if(!f)return;if(/\.pdf$/i.test(f.name)||f.type==='application/pdf'){lerPDF(f);return}const r=new FileReader();r.onload=()=>{let t=String(r.result);if(/Ã[¡-ÿ]/.test(t)){const r2=new FileReader();r2.onload=()=>ler(String(r2.result));r2.readAsText(f,'windows-1252');return}ler(t)};r.readAsText(f,'utf-8')};
   $('#iTxt').oninput=e=>{clearTimeout(abrirImportar.t);abrirImportar.t=setTimeout(()=>ler(e.target.value),300)};
