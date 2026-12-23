@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Controle financeiro</title>
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#e9eff6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#16202b" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Finanças">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" sizes="180x180" href="icone-180.png">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header><img src="icone-180.png" alt="" width="36" height="36"><b>Controle financeiro</b><span class="selo">teste</span></header>
+<main>
+  <p id="aviso" class="aviso" role="alert" hidden></p>
+
+  <section id="espera" class="card centro"><p id="esperaTxt">Abrindo…</p></section>
+
+  <section id="entrar" class="card" hidden>
+    <h1 id="entrarTit">Entrar</h1>
+    <p id="entrarTxt"></p>
+    <button id="btEntrar" class="cheio">Entrar com Google</button>
+    <button id="btOutra" class="link" hidden>Usar outra conta</button>
+    <button id="btJanela" class="link">Não funcionou? Tentar em uma janela separada</button>
+  </section>
+
+  <section id="instalar" class="card" hidden>
+    <h2>Instalar no iPhone</h2>
+    <ol>
+      <li>Abra esta página no <b>Safari</b> e toque em <b>Compartilhar</b> (quadrado com seta para cima). Se não aparecer, toque em <b>⋯</b> primeiro.</li>
+      <li>Escolha <b>Adicionar à Tela de Início</b>.</li>
+      <li>Deixe <b>Abrir como App Web</b> ligado e toque em <b>Adicionar</b>.</li>
+      <li>Abra o app pelo ícone e entre com o Google por lá.</li>
+    </ol>
+  </section>
+
+  <div id="app" hidden>
+    <section class="card">
+      <h1>Lançar gasto</h1>
+      <form id="form">
+        <label>Valor (R$)<input id="valor" inputmode="decimal" autocomplete="off" placeholder="0,00" required></label>
+        <label>Descrição<input id="desc" autocomplete="off" maxlength="120" placeholder="Ex.: mercado" required></label>
+        <div class="dois">
+          <label>Categoria<select id="cat"><option>Alimentação</option><option>Transporte do dia a dia</option><option>Saúde</option><option>Educação</option><option>Lazer</option><option>Hobbies</option><option>Compras pessoais</option><option>Outros</option></select></label>
+          <label>Data<input id="data" type="date" required></label>
+        </div>
+        <button id="btSalvar" class="cheio">Salvar na planilha</button>
+      </form>
+    </section>
+    <section class="card">
+      <h2>Últimos lançamentos</h2>
+      <ul id="lista"></ul>
+      <a id="linkPlanilha" target="_blank" rel="noopener">Abrir a planilha</a>
+    </section>
+    <section class="card">
+      <h2>Como está o login</h2>
+      <dl id="diario"></dl>
+      <button id="btTestar" class="link">Testar a renovação agora</button>
+      <button id="btSair" class="link">Sair</button>
+    </section>
+  </div>
+</main>
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
