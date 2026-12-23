@@ -15,7 +15,6 @@
 --acc:#d0584a;--accSoft:light-dark(#fbe7e4,#3a2624);--ok:light-dark(#2f9a5d,#5cc98a);--card:light-dark(#fff,#182533)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-html{scroll-padding-top:20px}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,-apple-system,sans-serif;overflow-x:clip}
 h1,h2,h3{font-family:"Inter Tight",Inter,system-ui,sans-serif;margin:0;line-height:1.08}
 h1{font-size:clamp(34px,6vw,52px);font-weight:800;letter-spacing:-.01em}
@@ -24,69 +23,99 @@ h3{font-size:18px;font-weight:700;line-height:1.25}
 p{margin:0}
 a{color:inherit}
 img{max-width:100%;display:block}
-.band{padding-block:clamp(36px,6vw,72px);padding-left:max(5vw,18px,env(safe-area-inset-left,0px));padding-right:max(5vw,18px,env(safe-area-inset-right,0px))}
+.band{padding-left:max(5vw,18px,env(safe-area-inset-left,0px));padding-right:max(5vw,18px,env(safe-area-inset-right,0px))}
 .in{max-width:1120px;margin:0 auto}
 .ic{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .lead{color:var(--mute);font-size:17px;max-width:60ch}
 
-/* topo */
-.hero{background:var(--deep);color:var(--onDeep);padding-bottom:0;overflow:hidden}
-.hero .in{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:clamp(24px,5vw,64px);align-items:end}
+/* blocos: cada um ocupa uma tela; a seta leva ao próximo */
+.bloco{min-height:min(100vh,900px);min-height:min(100svh,900px);display:flex;flex-direction:column;justify-content:center;padding-block:clamp(28px,5vw,64px) 92px}
+.bloco>.in{width:100%}
+.cinzado{background:var(--soft)}
+.cinzado .bola{background:var(--card)}
+.cinzado .menu li:not(.marcado),.cinzado .barra div:first-child{background:var(--soft)}
+.desce{position:fixed;z-index:5;right:max(18px,env(safe-area-inset-right,0px));bottom:max(18px,env(safe-area-inset-bottom,0px));width:56px;height:56px;border:0;border-radius:50%;display:grid;place-items:center;background:var(--acc);color:#fff;box-shadow:0 6px 18px #0005;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.desce[hidden]{display:none}
+.desce .ic{width:26px;height:26px;stroke-width:2.2}
+:is(.cta,.desce,.so,.troca button):focus-visible{outline:3px solid var(--acc);outline-offset:3px}
+.desce:focus-visible{outline-color:var(--ink)}
+
+/* abertura */
+.hero{background:var(--deep);color:var(--onDeep);overflow:hidden}
+.hero .in{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);grid-template-areas:"topo fone" "texto fone";grid-template-rows:auto auto;gap:0 clamp(16px,5vw,64px);align-content:center}
+.topo{grid-area:topo;align-self:end}
+.texto{grid-area:texto}
 .marca{display:flex;align-items:center;gap:12px;font-weight:600;font-size:17px;margin-bottom:22px}
 .marca img{width:44px;height:44px;border-radius:50%}
-.hero p.sub{font-size:clamp(17px,2.2vw,20px);color:#cfdeee;margin:16px 0 26px;max-width:34ch}
-.cta{display:inline-flex;align-items:center;gap:10px;min-height:52px;padding:0 24px;border-radius:14px;background:#fff;color:var(--deep);font-weight:700;font-size:17px;text-decoration:none;box-shadow:0 6px 18px #0003}
-.cta:focus-visible,.btn2:focus-visible{outline:3px solid var(--acc);outline-offset:3px}
-.selos{display:flex;flex-wrap:wrap;gap:8px 18px;margin:22px 0 clamp(32px,5vw,64px);color:#cfdeee;font-size:15px}
-.selos span{display:inline-flex;align-items:center;gap:7px}
+.hero h1 span{display:block}
+.hero p.sub{font-size:20px;color:#cfdeee;margin:18px 0 22px;max-width:34ch}
+.cta{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:52px;padding:0 24px;border-radius:14px;background:#fff;color:var(--deep);font-weight:700;font-size:17px;white-space:nowrap;text-decoration:none;box-shadow:0 6px 18px #0003}
+.cta.azul{background:var(--btn);color:var(--onBtn);box-shadow:none}
+.selos{display:flex;flex-wrap:wrap;gap:10px 18px;margin:0 0 26px;color:#cfdeee;font-size:15px}
+.selos span{display:inline-flex;align-items:center;gap:8px}
 .selos .ic{width:19px;height:19px;color:#8fd3a8}
-.fone{border:9px solid #0c1b2b;border-bottom:0;border-radius:38px 38px 0 0;overflow:hidden;background:#0c1b2b;box-shadow:0 -10px 40px #0005;max-width:330px;margin:0 auto;aspect-ratio:393/600}
+.fone{grid-area:fone;justify-self:center;align-self:center;border:7px solid #0c1b2b;border-radius:34px;overflow:hidden;background:#0c1b2b;box-shadow:0 10px 40px #0005;height:min(620px,calc(100vh - 150px));height:min(620px,calc(100svh - 150px));aspect-ratio:393/852}
 .fone img{width:100%;height:100%;object-fit:cover;object-position:top}
 
-/* passos */
-.passos{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(24px,5vw,64px);margin-top:28px;align-items:start}
-ol.lista{list-style:none;margin:0;padding:0;display:grid;gap:0}
-ol.lista li{display:grid;grid-template-columns:48px minmax(0,1fr);gap:16px;position:relative;padding-bottom:26px}
-ol.lista li:not(:last-child)::before{content:"";position:absolute;left:23px;top:50px;bottom:4px;width:2px;background:var(--line)}
-.bola{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;background:var(--soft);color:var(--btn)}
-ol.lista li.ok .bola{background:var(--ok);color:#fff}
-ol.lista p{color:var(--mute);margin-top:4px}
-b.t{color:var(--ink);font-weight:600}
-.nota{margin-top:4px;display:flex;gap:10px;align-items:flex-start;background:var(--soft);border-radius:14px;padding:14px 16px;color:var(--ink)}
-.nota .ic{color:var(--btn);margin-top:1px}
+/* escolha do celular */
+.escolha{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:28px;max-width:640px}
+.so{font:inherit;color:inherit;text-align:center;background:var(--card);border:2px solid var(--line);border-radius:22px;padding:28px 14px 24px;cursor:pointer;display:grid;justify-items:center;gap:6px}
+.so .ic{width:60px;height:60px;stroke-width:1.2;color:var(--btn);margin-bottom:8px}
+.so strong{font:700 21px "Inter Tight",Inter,sans-serif}
+.so span{color:var(--mute);font-size:15px}
+.so[aria-pressed=true]{border-color:var(--btn)}
+.pc{margin-top:22px;color:var(--mute);max-width:60ch}
+[data-so=iphone] .android,[data-so=android] .iphone{display:none}
+.troca{display:flex;width:fit-content;background:light-dark(#d3e0ed,#101a25);border-radius:12px;padding:4px;margin-bottom:18px}
+.troca button{font:600 15px Inter,sans-serif;color:var(--mute);background:none;border:0;border-radius:9px;min-height:44px;padding:0 20px;cursor:pointer}
+.troca button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 4px #0003}
 
-/* tela do aviso (simplificada) */
-.aviso{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:26px 24px 22px;box-shadow:0 12px 30px light-dark(#1d32471a,#0006);position:sticky;top:20px}
-.aviso .tri{width:40px;height:40px;color:#d39a1c}
-.aviso h3{font-size:22px;margin:12px 0 10px}
-.cinza{height:10px;border-radius:6px;background:var(--soft);margin:8px 0}
-.alvo{display:inline-flex;align-items:center;gap:8px;margin-top:16px;padding:8px 12px;border-radius:10px;border:2.5px solid var(--acc);color:var(--btn);font-weight:600;background:var(--accSoft)}
-.alvo small{font:700 13px Inter,sans-serif;background:var(--acc);color:#fff;border-radius:99px;padding:2px 9px}
-.seta{display:block;margin:10px 0 0 22px;color:var(--acc);width:22px;height:22px}
-.legenda{font-size:13px;color:var(--mute);margin-top:16px}
+/* passos */
+.passos{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,5vw,64px);margin-top:24px;align-items:center}
+ol.lista{list-style:none;margin:0;padding:0;display:grid}
+ol.lista li{display:grid;grid-template-columns:44px minmax(0,1fr);gap:14px;position:relative;padding-bottom:20px}
+ol.lista li:last-child{padding-bottom:0}
+ol.lista li:not(:last-child)::before{content:"";position:absolute;left:21px;top:48px;bottom:4px;width:2px;background:var(--line)}
+.bola{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--soft);color:var(--btn);font:700 18px "Inter Tight",Inter,sans-serif}
+ol.lista li.ok .bola{background:var(--ok);color:#fff}
+ol.lista p{color:var(--mute);margin-top:3px}
+ol.lista .cta{margin-top:10px;min-height:46px;font-size:16px;padding:0 18px}
+b.t{color:var(--ink);font-weight:600}
+.print{position:relative;margin:0 auto;width:100%;max-width:400px;border:1px solid var(--line);border-radius:26px;overflow:hidden;background:#fff}
+.print img{width:100%;height:auto}
+.aro{position:absolute;border:3px solid var(--acc);border-radius:14px}
+.aro i{position:absolute;right:-3px;top:-3px;font:700 14px/24px Inter,sans-serif;width:24px;text-align:center;background:var(--acc);color:#fff;border-radius:0 12px 0 10px}
+.legenda{font-size:13px;color:var(--mute);margin-top:12px;text-align:center}
+.menu{max-width:340px;margin:0 auto;background:var(--card);border:1px solid var(--line);border-radius:22px;overflow:hidden;box-shadow:0 12px 30px light-dark(#1d32471a,#0006)}
+.barra{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line)}
+.barra div:first-child{flex:1;background:var(--soft);border-radius:99px;padding:9px 16px;font-size:14px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.marcado{border:3px solid var(--acc);border-radius:12px;background:var(--accSoft);color:var(--ink);font-weight:600;display:flex;align-items:center;gap:12px;padding:10px 12px}
+.barra .marcado{padding:5px}
+.menu ul{list-style:none;margin:0;padding:12px 14px 16px;display:grid;gap:12px}
+.menu li:not(.marcado){height:12px;border-radius:6px;background:var(--soft);width:64%;margin-left:8px}
+.resultado{display:flex;align-items:center;gap:14px;margin-top:20px}
+.resultado img{flex:none;width:60px;height:60px;border-radius:14px}
+.resultado p{color:var(--mute)}
 
 /* por que */
-.porque{background:var(--soft)}
 .tres{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:26px}
-.tres article{background:var(--card);border-radius:18px;padding:22px}
+.tres article{background:var(--soft);border-radius:18px;padding:22px}
 .tres .ic{width:34px;height:34px;color:var(--btn);margin-bottom:12px}
-.tres p{color:var(--mute);margin-top:8px}
+.tres p{color:var(--mute);margin-top:6px}
 .tirar{margin-top:18px;color:var(--mute)}
 
 /* o que faz */
-.faz{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(24px,4vw,48px);margin-top:28px;align-items:start}
-.bens{display:grid;gap:18px}
+.bens{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:26px 48px;margin-top:28px}
 .bem{display:grid;grid-template-columns:44px minmax(0,1fr);gap:14px}
-.bem .bola{width:44px;height:44px}
 .bem p{color:var(--mute);margin-top:3px}
-.telas{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
-.tela{border:7px solid #0c1b2b;border-radius:28px;overflow:hidden;aspect-ratio:393/640;background:#0c1b2b}
+.telas{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:24px auto 0;max-width:560px}
+.telas figure{margin:0}
+.tela{border:6px solid #0c1b2b;border-radius:26px;overflow:hidden;aspect-ratio:393/760;background:#0c1b2b}
 .tela img{width:100%;height:100%;object-fit:cover;object-position:top}
 figcaption{font-size:14px;color:var(--mute);margin-top:8px;text-align:center}
-.exemplo{font-size:13px;color:var(--mute);margin-top:10px}
 
 /* dicas */
-.dicas{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 32px;margin-top:22px}
+.dicas{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 32px;margin-top:22px}
 .dica{display:grid;grid-template-columns:28px minmax(0,1fr);gap:12px;padding:14px 0;border-top:1px solid var(--line)}
 .dica .ic{color:var(--btn)}
 .dica p{color:var(--mute)}
@@ -95,12 +124,44 @@ figcaption{font-size:14px;color:var(--mute);margin-top:8px;text-align:center}
 .fim p{color:#cfdeee;margin:10px auto 24px;max-width:46ch}
 
 @media(max-width:760px){
- .hero .in,.passos,.faz{grid-template-columns:minmax(0,1fr)}
- .fone{max-width:290px;aspect-ratio:393/430}
- .aviso{position:static}
- .tres,.dicas{grid-template-columns:minmax(0,1fr)}
+ h2{font-size:27px}
+ .lead{font-size:16px}
+ .bloco{padding-block:24px 84px}
+ .hero{padding-block:18px 84px}
+ .hero .in{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"topo topo" "texto fone";gap:18px 18px}
+ .marca{margin-bottom:14px;font-size:16px}
+ .marca img{width:38px;height:38px}
+ .hero h1{font-size:clamp(24px,7.7vw,44px)}
+ .texto{align-self:center}
+ .hero p.sub{font-size:16px;line-height:1.45;margin:0 0 16px}
+ .selos{display:grid;gap:9px;font-size:14.5px;line-height:1.25;margin-bottom:18px}
+ .hero .cta{width:100%;padding:0 6px;font-size:16px;gap:8px}
+ .hero .cta .ic{width:20px;height:20px}
+ .troca{margin-bottom:12px}
+ .troca button{min-height:40px}
+ ol.lista li{padding-bottom:14px}
+ ol.lista p{font-size:15px;line-height:1.42}
+ .fone{height:auto;width:min(49vw,calc((100vh - 256px)*.461));width:min(49vw,calc((100svh - 256px)*.461),300px);border-width:5px;border-radius:26px}
+ .passos{grid-template-columns:minmax(0,1fr);margin-top:18px}
+ .print{max-width:min(100%,300px)}
+ .tres,.dicas,.bens{grid-template-columns:minmax(0,1fr)}
+ .tres{gap:10px;margin-top:18px}
+ .tres article{display:grid;grid-template-columns:30px minmax(0,1fr);gap:0 12px;padding:14px;font-size:15px;line-height:1.45}
+ .tres .ic{width:28px;height:28px;margin:0;grid-row:span 2}
+ .tirar{font-size:14px;margin-top:14px;padding-right:66px}
+ .bens{gap:14px;margin-top:20px}
+ .bem,.dica{font-size:15px;line-height:1.42}
+ .bem h3,.dica h3,.tres h3{font-size:16.5px}
+ .dicas{margin-top:14px}
+ .dica{padding:10px 0}
+ .dica:last-child p{padding-right:44px}
+ .telas{gap:12px;margin-top:18px}
 }
-@media(prefers-reduced-motion:no-preference){.cta{transition:transform .15s}.cta:hover{transform:translateY(-2px)}}
+@media(prefers-reduced-motion:no-preference){
+ .cta{transition:transform .15s}.cta:hover{transform:translateY(-2px)}
+ .desce.chama .ic{animation:bob 1.6s ease-in-out infinite}
+ @keyframes bob{50%{transform:translateY(5px)}}
+}
 </style>
 </head>
 <body>
@@ -131,94 +192,160 @@ figcaption{font-size:14px;color:var(--mute);margin-top:8px;text-align:center}
 <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 15V3M8 7l4-4 4 4M7 11H5v10h14V11h-2"/></symbol>
 <symbol id="i-wifi" viewBox="0 0 24 24"><path d="M3 9a14 14 0 0 1 18 0M6 13a9 9 0 0 1 12 0M9 16.5a4.5 4.5 0 0 1 6 0M12 20h.01"/></symbol>
 <symbol id="i-pc" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></symbol>
+<symbol id="i-iphone" viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M10.3 4.6h3.4M10 19.6h4"/></symbol>
+<symbol id="i-android" viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="1.8"/><path d="M12 4.7h.01M9.3 19.3v.7M12 19.2h.01M14.7 19.3v.7"/></symbol>
+<symbol id="i-dots" viewBox="0 0 24 24"><path stroke-width="3" d="M12 5h.01M12 12h.01M12 19h.01"/></symbol>
+<symbol id="i-install" viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="2.5"/><path d="M12 7v8M9 12.5l3 3 3-3"/></symbol>
 <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
 </svg>
 
-<header class="band hero">
+<header class="band bloco hero">
  <div class="in">
-  <div>
+  <div class="topo">
    <div class="marca"><img src="img/logo.png" alt="" width="44" height="44">Controle financeiro</div>
-   <h1>Seu dinheiro organizado, direto no celular</h1>
+   <h1><span>Seu dinheiro organizado,</span> <span>direto no celular</span></h1>
+  </div>
+  <div class="texto">
    <p class="sub">Anote cada gasto em segundos, guarde um pouco todo mês e veja para onde vai o salário.</p>
-   <a class="cta" id="abrir" href="https://carteirapessoal.github.io/" target="_blank" rel="noopener">Abrir o app<svg class="ic"><use href="#i-arrow"/></svg></a>
    <div class="selos">
     <span><svg class="ic"><use href="#i-gift"/></svg>Grátis</span>
     <span><svg class="ic"><use href="#i-folder"/></svg>Dados no seu Google Drive</span>
-    <span><svg class="ic"><use href="#i-eyeoff"/></svg>Ninguém mais vê</span>
+    <span><svg class="ic"><use href="#i-eyeoff"/></svg>Só você vê</span>
    </div>
+   <a class="cta" id="abrir" href="https://carteirapessoal.github.io/" target="_blank" rel="noopener">Abrir o app<svg class="ic"><use href="#i-arrow"/></svg></a>
   </div>
   <div class="fone"><img src="img/inicio.jpg" alt="Tela inicial do app no celular, com o lembrete Pague-se primeiro e a lista Primeiros passos" width="393" height="852"></div>
  </div>
 </header>
 
-<section class="band" id="abrir-passos">
+<main>
+<section class="band bloco" id="celular">
  <div class="in">
-  <h2>Instalar e entrar</h2>
-  <p class="lead">Leva um minuto. Não precisa de loja de aplicativos. Depois é só tocar no ícone.</p>
+  <h2>Qual é o seu celular?</h2>
+  <p class="lead">Escolha para ver como instalar. Leva um minuto e não precisa de loja de aplicativos.</p>
+  <div class="escolha">
+   <button type="button" class="so" data-so="iphone" data-vai><svg class="ic"><use href="#i-iphone"/></svg><strong>iPhone</strong><span>iOS, da Apple</span></button>
+   <button type="button" class="so" data-so="android" data-vai><svg class="ic"><use href="#i-android"/></svg><strong>Android</strong><span>Samsung, Motorola, Xiaomi e outros</span></button>
+  </div>
+  <p class="pc">No computador não precisa instalar: basta <a href="https://carteirapessoal.github.io/" target="_blank" rel="noopener">abrir o app</a> no navegador.</p>
+ </div>
+</section>
+
+<section class="band bloco cinzado iphone" id="iphone">
+ <div class="in">
+  <div class="troca" role="group" aria-label="Tipo de celular"><button type="button" data-so="iphone">iPhone</button><button type="button" data-so="android">Android</button></div>
+  <h2>Instalar no iPhone</h2>
   <div class="passos">
    <ol class="lista">
-    <li><span class="bola"><svg class="ic"><use href="#i-link"/></svg></span><div><h3>Abra o link do app no navegador</h3><p>No iPhone, use o <b class="t">Safari</b>. No Android, use o <b class="t">Chrome</b>.</p></div></li>
-    <li><span class="bola"><svg class="ic"><use href="#i-home"/></svg></span><div><h3>Coloque na tela do celular</h3><p><b class="t">iPhone:</b> toque em Compartilhar e em Adicionar à Tela de Início. Deixe <b class="t">Abrir como App Web</b> ligado.</p><p><b class="t">Android:</b> toque nos três pontinhos e em Adicionar à tela inicial ou Instalar app.</p></div></li>
-    <li><span class="bola"><svg class="ic"><use href="#i-user"/></svg></span><div><h3>Abra pelo ícone e toque em <b class="t">Entrar com Google</b></h3><p>Escolha a sua conta, a mesma do Gmail.</p></div></li>
-    <li><span class="bola"><svg class="ic"><use href="#i-key"/></svg></span><div><h3>Autorize o app</h3><p>Se o Google mostrar uma caixinha de permissão do Drive, deixe marcada. Depois toque em <b class="t">Continuar</b>.</p></div></li>
-    <li class="ok"><span class="bola"><svg class="ic"><use href="#i-check"/></svg></span><div><h3>Pronto</h3><p>O app cria a sua planilha em alguns segundos e pergunta o seu nome.</p></div></li>
+    <li><span class="bola">1</span><div><h3>Abra o app no Safari ou no Chrome</h3><a class="cta azul" href="https://carteirapessoal.github.io/" target="_blank" rel="noopener">Abrir o app<svg class="ic"><use href="#i-arrow"/></svg></a></div></li>
+    <li><span class="bola">2</span><div><h3>Toque em Compartilhar <svg class="ic" style="width:21px;height:21px;vertical-align:-3px"><use href="#i-share"/></svg></h3><p>Fica perto do endereço ou dentro dos três pontinhos.</p></div></li>
+    <li><span class="bola">3</span><div><h3>Escolha Adicionar à Tela de Início</h3><p>Role a lista. Se não aparecer, toque em <b class="t">Ver Mais</b>.</p></div></li>
    </ol>
-   <div class="aviso" aria-label="Exemplo simplificado de como instalar no iPhone">
-    <h3 style="margin-top:0">No iPhone</h3>
-    <div class="alvo"><small>1</small><svg class="ic"><use href="#i-share"/></svg>Compartilhar</div>
-    <svg class="ic seta"><use href="#i-down"/></svg>
-    <div class="alvo"><small>2</small><svg class="ic"><use href="#i-plus"/></svg>Adicionar à Tela de Início</div>
-    <svg class="ic seta"><use href="#i-down"/></svg>
-    <div style="display:inline-grid;justify-items:center;gap:6px;margin-top:12px"><img src="img/icone.png" alt="Ícone do app: carteira verde em fundo escuro" width="72" height="72" style="border-radius:16px"><span style="font-size:14px">Finanças</span></div>
-    <p class="legenda">Esquema simplificado. Se não achar Compartilhar no Safari, toque primeiro nos três pontinhos.</p>
+   <div class="print"><img src="img/iphone-adicionar.jpg" alt="Lista do menu Compartilhar do iPhone, com Adicionar à Tela de Início por último" width="760" height="317"><span class="aro" style="left:3%;right:3%;bottom:2.5%;height:29%"><i>3</i></span></div>
+  </div>
+ </div>
+</section>
+
+<section class="band bloco iphone" id="iphone-adicionar">
+ <div class="in">
+  <h2>Confirme e pronto</h2>
+  <div class="passos">
+   <ol class="lista">
+    <li><span class="bola">4</span><div><h3>Deixe Abrir como app web ligado</h3><p>Assim ele abre em tela cheia, como um aplicativo.</p></div></li>
+    <li><span class="bola">5</span><div><h3>Toque em Adicionar</h3><p>O ícone <b class="t">Finanças</b> aparece na sua tela. Abra o app sempre por ele.</p></div></li>
+   </ol>
+   <div class="print"><img src="img/iphone-app-web.jpg" alt="Tela Adicionar à Tela de Início, com o nome Finanças, Abrir como app web ligado e o botão Adicionar" width="760" height="609"><span class="aro" style="left:2%;right:2%;top:70%;height:15.5%"><i>4</i></span><span class="aro" style="left:66.5%;right:2%;top:2.5%;height:18%"><i>5</i></span></div>
+  </div>
+ </div>
+</section>
+
+<section class="band bloco cinzado android" id="android">
+ <div class="in">
+  <div class="troca" role="group" aria-label="Tipo de celular"><button type="button" data-so="iphone">iPhone</button><button type="button" data-so="android">Android</button></div>
+  <h2>Instalar no Android</h2>
+  <div class="passos">
+   <ol class="lista">
+    <li><span class="bola">1</span><div><h3>Abra o app no Chrome</h3><a class="cta azul" href="https://carteirapessoal.github.io/" target="_blank" rel="noopener">Abrir o app<svg class="ic"><use href="#i-arrow"/></svg></a></div></li>
+    <li><span class="bola">2</span><div><h3>Toque nos três pontinhos</h3><p>Ficam à direita do endereço.</p></div></li>
+    <li><span class="bola">3</span><div><h3>Toque em Instalar e criar atalho</h3><p>Ou em <b class="t">Adicionar à tela inicial</b>, se for o que aparecer.</p></div></li>
+    <li><span class="bola">4</span><div><h3>Toque em Instalar e confirme</h3></div></li>
+   </ol>
+   <div>
+    <div class="menu" role="img" aria-label="Desenho do menu do Chrome: três pontinhos ao lado do endereço e a opção Instalar e criar atalho">
+     <div class="barra"><div>carteirapessoal.github.io</div><div class="marcado"><svg class="ic"><use href="#i-dots"/></svg></div></div>
+     <ul><li></li><li class="marcado"><svg class="ic"><use href="#i-install"/></svg>Instalar e criar atalho</li><li style="width:56%"></li></ul>
+    </div>
+    <p class="legenda">Desenho simplificado do menu do Chrome.</p>
    </div>
   </div>
  </div>
 </section>
 
-<section class="band porque" id="por-que">
+<section class="band bloco android" id="android-icone">
+ <div class="in">
+  <h2>Abra pelo ícone</h2>
+  <p class="lead">O ícone Finanças aparece na tela inicial ou na lista de aplicativos. Abra o app sempre por ele.</p>
+  <div class="resultado"><img src="img/icone.png" alt="Ícone do app: carteira verde em fundo escuro" width="60" height="60"><p><b class="t">Não achou?</b> Procure por Finanças na lista de aplicativos, segure o ícone e arraste para a tela inicial.</p></div>
+ </div>
+</section>
+
+<section class="band bloco cinzado" id="entrar">
+ <div class="in">
+  <h2>Entrar pela primeira vez</h2>
+  <p class="lead">Igual no iPhone e no Android.</p>
+  <ol class="lista" style="margin-top:24px;max-width:640px">
+   <li><span class="bola"><svg class="ic"><use href="#i-user"/></svg></span><div><h3>Toque em Entrar com Google</h3><p>Escolha a sua conta, a mesma do Gmail.</p></div></li>
+   <li><span class="bola"><svg class="ic"><use href="#i-key"/></svg></span><div><h3>Autorize o app</h3><p>Se o Google mostrar uma caixinha de permissão do Drive, deixe marcada. Depois toque em <b class="t">Continuar</b>.</p></div></li>
+   <li class="ok"><span class="bola"><svg class="ic"><use href="#i-check"/></svg></span><div><h3>Pronto</h3><p>O app cria a sua planilha em alguns segundos e pergunta o seu nome.</p></div></li>
+  </ol>
+ </div>
+</section>
+
+<section class="band bloco" id="por-que">
  <div class="in">
   <h2>Por que o Google pede autorização?</h2>
-  <p class="lead">Os seus dados ficam na sua própria conta Google. Por isso o app precisa da sua permissão.</p>
+  <p class="lead">Porque os seus dados ficam na sua própria conta.</p>
   <div class="tres">
-   <article><svg class="ic"><use href="#i-sheet"/></svg><h3>Ele cria uma planilha sua</h3><p>Tudo o que você lança fica na planilha <b class="t">Controle financeiro</b>, no seu Google Drive. A permissão é para o app poder escrever nela.</p></article>
-   <article><svg class="ic"><use href="#i-shield"/></svg><h3>Só os arquivos do app</h3><p>O app não enxerga os outros arquivos do seu Drive nem o seu Gmail. Também não vê a sua senha, porque o login acontece na página do Google.</p></article>
-   <article><svg class="ic"><use href="#i-eyeoff"/></svg><h3>Só você vê os seus dados</h3><p>Quem te mandou o link não tem acesso à sua planilha. Os lançamentos vão direto do seu celular para o seu Drive.</p></article>
+   <article><svg class="ic"><use href="#i-sheet"/></svg><h3>Ele cria uma planilha sua</h3><p>O que você lança fica na planilha <b class="t">Controle financeiro</b>, no seu Drive. O app precisa de permissão para escrever nela.</p></article>
+   <article><svg class="ic"><use href="#i-shield"/></svg><h3>Só os arquivos do app</h3><p>O app não enxerga o resto do seu Drive nem o seu Gmail. Também não vê a sua senha: o login é na página do Google.</p></article>
+   <article><svg class="ic"><use href="#i-eyeoff"/></svg><h3>Só você vê os seus dados</h3><p>Quem te mandou o link não tem acesso. Os lançamentos vão direto do celular para o seu Drive.</p></article>
   </div>
-  <p class="tirar">Quer tirar o acesso um dia? Na sua Conta do Google, vá em <a href="https://myaccount.google.com/connections" target="_blank" rel="noopener">Suas conexões com apps e serviços de terceiros</a>. A planilha continua no seu Drive. Veja também a <a href="https://carteirapessoal.github.io/privacidade.html">política de privacidade</a>.</p>
+  <p class="tirar">Para tirar o acesso um dia, abra <a href="https://myaccount.google.com/connections" target="_blank" rel="noopener">as conexões da sua Conta do Google</a>. A planilha continua sua. Veja a <a href="https://carteirapessoal.github.io/privacidade.html">política de privacidade</a>.</p>
  </div>
 </section>
 
-<section class="band" id="o-que-faz">
+<section class="band bloco cinzado" id="o-que-faz">
  <div class="in">
   <h2>O que o app faz por você</h2>
-  <p class="lead">Pensado para quem está começando, seguindo o guia de planejamento financeiro da CVM.</p>
-  <div class="faz">
-   <div class="bens">
+  <p class="lead">Segue o guia de planejamento da CVM.</p>
+  <div class="bens">
     <div class="bem"><span class="bola"><svg class="ic"><use href="#i-plus"/></svg></span><div><h3>Lança um gasto em segundos</h3><p>Toque no +, digite o valor, escolha a categoria e pronto.</p></div></div>
-    <div class="bem"><span class="bola"><svg class="ic"><use href="#i-piggy"/></svg></span><div><h3>Pague-se primeiro</h3><p>Você define quanto guardar, e o app lembra de separar esse valor assim que o salário cai.</p></div></div>
-    <div class="bem"><span class="bola"><svg class="ic"><use href="#i-target"/></svg></span><div><h3>Limites por categoria</h3><p>Desconta as contas fixas e a poupança do salário e mostra quanto ainda dá para gastar com mercado, lazer e o resto.</p></div></div>
+    <div class="bem"><span class="bola"><svg class="ic"><use href="#i-piggy"/></svg></span><div><h3>Pague-se primeiro</h3><p>O app lembra de separar a poupança assim que o salário cai.</p></div></div>
+    <div class="bem"><span class="bola"><svg class="ic"><use href="#i-target"/></svg></span><div><h3>Limites por categoria</h3><p>Mostra quanto ainda dá para gastar com mercado, lazer e o resto.</p></div></div>
     <div class="bem"><span class="bola"><svg class="ic"><use href="#i-card"/></svg></span><div><h3>Controle do cartão de crédito</h3><p>Parcelas, um teto por mês e um aviso quando o uso passa do combinado.</p></div></div>
-    <div class="bem"><span class="bola"><svg class="ic"><use href="#i-file"/></svg></span><div><h3>Importa extrato e fatura</h3><p>Lê o PDF do Santander e do Nubank e também arquivos CSV e OFX de outros bancos. Você só confere.</p></div></div>
-    <div class="bem"><span class="bola"><svg class="ic"><use href="#i-chart"/></svg></span><div><h3>Relatórios e planejamento</h3><p>Quanto foi para cada categoria, reserva de emergência, objetivos e despesas do ano, como IPVA e matrícula.</p></div></div>
-   </div>
-   <div>
-    <div class="telas">
-     <figure style="margin:0"><div class="tela"><img src="img/lancar.jpg" alt="Tela de nova despesa com valor, descrição, data, categoria e forma de pagamento" width="393" height="852" loading="lazy"></div><figcaption>Lançar um gasto</figcaption></figure>
-     <figure style="margin:0"><div class="tela"><img src="img/relatorio.jpg" alt="Relatório de gastos por categoria com o percentual de cada uma e a meta" width="393" height="852" loading="lazy"></div><figcaption>Gastos por categoria</figcaption></figure>
-    </div>
-    <p class="exemplo">Telas com dados de exemplo.</p>
-   </div>
+    <div class="bem"><span class="bola"><svg class="ic"><use href="#i-file"/></svg></span><div><h3>Importa extrato e fatura</h3><p>PDF do Santander e do Nubank, CSV e OFX de outros bancos.</p></div></div>
+    <div class="bem"><span class="bola"><svg class="ic"><use href="#i-chart"/></svg></span><div><h3>Relatórios e planejamento</h3><p>Gastos por categoria, reserva de emergência, objetivos e despesas do ano.</p></div></div>
+</div>
+ </div>
+</section>
+
+<section class="band bloco" id="telas">
+ <div class="in">
+  <h2>Veja por dentro</h2>
+  <p class="lead">Telas com dados de exemplo.</p>
+  <div class="telas">
+   <figure><div class="tela"><img src="img/lancar.jpg" alt="Tela de nova despesa com valor, descrição, data, categoria e forma de pagamento" width="393" height="852"></div><figcaption>Lançar um gasto</figcaption></figure>
+   <figure><div class="tela"><img src="img/relatorio.jpg" alt="Relatório de gastos por categoria com o percentual de cada uma e a meta" width="393" height="852"></div><figcaption>Gastos por categoria</figcaption></figure>
   </div>
  </div>
 </section>
 
-<section class="band porque" id="dicas">
+<section class="band bloco cinzado" id="dicas">
  <div class="in">
   <h2>Se algo der errado</h2>
   <div class="dicas">
-   <div class="dica"><svg class="ic"><use href="#i-chat"/></svg><div><h3>Abriu dentro do WhatsApp ou do Instagram?</h3><p>O login pode falhar ali. Copie o link e abra no Safari ou no Chrome.</p></div></div>
-   <div class="dica"><svg class="ic"><use href="#i-key"/></svg><div><h3>O app pediu para entrar de novo</h3><p>Acontece de vez em quando, por segurança do Google. Toque em Continuar com Google. Nada se perde.</p></div></div>
+   <div class="dica"><svg class="ic"><use href="#i-chat"/></svg><div><h3>Abriu no WhatsApp ou Instagram?</h3><p>O login pode falhar ali. Copie o link e abra no Safari ou no Chrome.</p></div></div>
+   <div class="dica"><svg class="ic"><use href="#i-key"/></svg><div><h3>O app pediu para entrar de novo</h3><p>É por segurança do Google. Toque em Continuar com Google. Nada se perde.</p></div></div>
    <div class="dica"><svg class="ic"><use href="#i-wifi"/></svg><div><h3>A internet caiu ao salvar</h3><p>O lançamento fica guardado no aparelho e vai para a planilha quando a conexão voltar.</p></div></div>
    <div class="dica"><svg class="ic"><use href="#i-school"/></svg><div><h3>Conta da empresa ou da faculdade</h3><p>Algumas bloqueiam apps de fora. Use o seu Gmail pessoal.</p></div></div>
    <div class="dica"><svg class="ic"><use href="#i-pc"/></svg><div><h3>Usar no computador</h3><p>Abra o mesmo link e entre com a mesma conta. Os dados são os mesmos.</p></div></div>
@@ -227,12 +354,56 @@ figcaption{font-size:14px;color:var(--mute);margin-top:8px;text-align:center}
  </div>
 </section>
 
-<section class="band fim">
+<section class="band bloco fim" id="fim">
  <div class="in">
   <h2>Pronto para começar?</h2>
   <p>Comece pelo salário e pelas contas fixas. O app mostra o resto do caminho.</p>
   <a class="cta" href="https://carteirapessoal.github.io/" target="_blank" rel="noopener">Abrir o app<svg class="ic"><use href="#i-arrow"/></svg></a>
  </div>
 </section>
+</main>
+
+<button type="button" class="desce chama" id="desce" aria-label="Ir para o próximo bloco"><svg class="ic"><use href="#i-down"/></svg></button>
+
+<script>
+(function(){
+ var raiz=document.documentElement,seta=document.getElementById('desce'),indo=null,relogio;
+ var calmo=matchMedia('(prefers-reduced-motion:reduce)');
+ function marca(so){
+  raiz.dataset.so=so;
+  document.querySelectorAll('button[data-so]').forEach(function(b){b.setAttribute('aria-pressed',b.dataset.so===so)});
+ }
+ function rola(y){
+  indo=y;clearTimeout(relogio);relogio=setTimeout(function(){indo=null;estado()},900);
+  scrollTo({top:y,behavior:calmo.matches?'auto':'smooth'});
+ }
+ function topo(el){return Math.round(el.getBoundingClientRect().top+scrollY)}
+ function maximo(){return raiz.scrollHeight-innerHeight}
+ function estado(){
+  seta.hidden=scrollY>=maximo()-24;
+  seta.classList.toggle('chama',scrollY<40);
+ }
+ // Vai ao próximo bloco. Se o atual for mais alto que a tela, mostra antes o resto dele.
+ seta.addEventListener('click',function(){
+  var y=indo===null?scrollY:indo,alvo=maximo();
+  var blocos=[].filter.call(document.querySelectorAll('.bloco'),function(b){return b.offsetHeight});
+  for(var i=0;i<blocos.length;i++){
+   var t=topo(blocos[i]);
+   if(t>y+8){alvo=t-y>innerHeight+75?Math.min(y+innerHeight*.8,t-innerHeight):t;break}
+  }
+  rola(Math.min(alvo,maximo()));
+ });
+ document.addEventListener('click',function(e){
+  var b=e.target.closest('button[data-so]');if(!b)return;
+  marca(b.dataset.so);
+  if(b.hasAttribute('data-vai'))rola(topo(document.getElementById(b.dataset.so)));
+  else document.querySelector('#'+b.dataset.so+' .troca [data-so='+b.dataset.so+']').focus({preventScroll:true});
+ });
+ addEventListener('scroll',estado,{passive:true});addEventListener('resize',estado);
+ marca(location.hash.indexOf('#android')===0||(location.hash.indexOf('#iphone')!==0&&/Android/i.test(navigator.userAgent))?'android':'iphone');
+ if(location.hash){var d=document.getElementById(location.hash.slice(1));if(d)d.scrollIntoView()}
+ estado();
+})();
+</script>
 </body>
 </html>
