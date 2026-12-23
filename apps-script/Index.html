@@ -219,6 +219,7 @@ aside nav a .ic{opacity:.8}
 .item .gr small{display:block;color:var(--mute);font-size:13px}
 .item .ico{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:var(--track);flex:none}
 .addf{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:10px;align-items:end;margin-top:12px}
+.addf>button{justify-content:center}
 .termo{display:flex;flex-direction:column;gap:12px}
 .termo .bar{height:14px}
 .termo .bar span{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink)}
@@ -764,7 +765,7 @@ function render(){
   const root=$('#root');
   if(!S.pid||!P()){S.pid=null;root.innerHTML=telaLogin();ligaLogin();return}
   const v=view(),st=statusMeta(S.ym),nAv=avisos(S.ym).filter(a=>!a[1]).length,y0=scrollY,tela0=S.ultTela;
-  root.innerHTML=`<div class="shell ${S.menu?'':'fechado'}"><aside id="menu"><div class="in"><div class="brand">Controle de <span>${esc(P().nome)}</span></div>
+  root.innerHTML=`<div class="shell ${S.menu?'':'fechado'}"><aside id="menu"><div class="in"><div class="brand">Controle financeiro</div>
   <nav>${navHTML(v)}</nav>
   <div class="temas ${S.temasAb?'ab':''}" role="group" aria-label="Tema"><button class="tTgl" id="tTgl" aria-expanded="${!!S.temasAb}" aria-controls="tWrap">${I('palette')}<span>Tema</span><span class="tA">${esc((TEMAS.find(t=>t[0]===(P().tema||'A'))||TEMAS[0])[1])}</span>${I('chev','chev')}</button><div class="tWrap" id="tWrap"><div class="tg">${TEMAS.map(([k,n,c,b])=>`<button data-tema="${k}" aria-pressed="${(P().tema||'A')===k}" title="Tema ${n}"><i style="background:${c};--b2:${b}"></i>${n}</button>`).join('')}</div></div></div>
   <div class="pe"><a class="btn who" href="${esc(S.url)}" target="_blank" rel="noopener">Abrir planilha</a>${S.atalho?`<a class="btn who" href="${esc(S.atalho)}" target="_blank" rel="noopener" title="Abre a página certa para pôr o app na Tela de Início com o ícone da carteira">Atalho no iPhone</a>`:''}</div></div></aside><div class="veu" id="veu"></div>
@@ -1922,7 +1923,7 @@ function vPlanejar(){
    ${barra(res,metaR)}
    <p style="margin-top:10px">${falta>0?`Faltam <b>${brl(falta)}</b>. Guardando ${brl(falta/12)} por mês, você chega lá em 1 ano.`:metaR>0?'Reserva completa. A partir de agora, a poupança pode ir para os seus objetivos.':''}</p>
    <div class="addf"><label>Meta em meses<select id="pResM">${[3,6,9,12].map(n=>`<option ${+s.metaRes===n?'selected':''}>${n}</option>`).join('')}</select></label>
-   <label>Quanto tem guardado hoje (R$)<input id="pResReal" inputmode="decimal" placeholder="${fmtIn(res)}"></label><button id="pResOk" class="ghost">Salvar</button></div>
+   <label>Quanto tem guardado hoje (R$)<input id="pResReal" inputmode="decimal" placeholder="${fmtIn(res)}"></label><button id="pResOk">Salvar</button></div>
    <p class="small muted" style="margin-top:8px">O app estima a reserva somando o valor inicial com o que você poupou nos meses fechados. Se o valor real for outro, informe aqui.</p></section>
   <section class="card" id="sec-objetivos" data-secao="objetivos"><h2>${I('flag')} Objetivos e sonhos</h2>
    ${p.objetivos.length?Object.entries(grupos).sort().map(([t,l])=>`<h3 style="margin-top:12px">${t}</h3>${l.sort((a,b)=>a[1]-b[1]).map(([o,d])=>{const f=R(Math.max(0,o.valor-(+o.guardado||0)));return `<div class="item"><span class="ico">${I('flag')}</span><div class="gr"><b>${esc(o.nome)}</b><small>${brl(o.guardado||0)} de ${brl(o.valor)} · até ${esc(nomeMes(o.prazo))}${f>0?' · guardar '+brl(f/Math.max(1,d))+' por mês':' · concluído!'}</small>${barra(+o.guardado||0,o.valor)}</div>
@@ -1947,7 +1948,7 @@ function vPlanejar(){
    <ul class="alerts"><li class="ok"><b>Pague-se primeiro:</b> no início do mês o app lembra de separar a poupança antes de gastar.</li>
    <li class="ok"><b>Cartão evitável:</b> quando compras por comodidade ou falta de saldo se repetem, o app sugere baixar o limite.</li>
    <li class="ok"><b>Espera de 24 h:</b> compras grandes no cartão por impulso vão para uma lista de espera antes de lançar.</li></ul>
-   <div class="addf"><label>Pedir espera de 24 h a partir de (R$)<input id="pPausa" inputmode="decimal" value="${fmtIn(p.pausa)}"></label><button id="pPausaOk" class="ghost">Salvar</button></div>
+   <div class="addf"><label>Pedir espera de 24 h a partir de (R$)<input id="pPausa" inputmode="decimal" value="${fmtIn(p.pausa)}"></label><button id="pPausaOk">Salvar</button></div>
    ${p.espera.length?`<h3 style="margin-top:14px">Na lista de espera</h3>${esperaHTML()}`:''}${p.desistiu?`<p style="margin-top:10px">Você já deixou de gastar <b>${brl(p.desistiu)}</b> com a espera.</p>`:''}</section>`;
   const salva=(msg)=>{salvaPerfil();vibra();toast(msg);const y=scrollY;render();scrollTo(0,y)};
   $('#pResM').onchange=e=>{p.resMeses=+e.target.value;salva('Meta da reserva: '+p.resMeses+' meses.')};
