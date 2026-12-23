@@ -1370,14 +1370,15 @@ function vRel(){
 }
 
 /* ---------- importar vários lançamentos ---------- */
-const PALAVRAS={alim:/mercado(?! ?livre| ?pago)|hipermerc|hiper\b|mercearia|gelat|99 ?food|supermerc|atacad|padaria|ifood|i food|restaur|lanch|pizz|a[çc]ougue|hortifr|rappi|burger|caf[eé]|sorvet|delivery|feira|bistr|churrasc|food/i,
+const PALAVRAS={viagem:/hotel|pousada|hostel|airbnb|booking|hosped|passage|latam|voegol|gol linhas|voeazul|azul linhas|decolar|123 ?milhas|rodovi[aá]ri|buser|clickbus|viagem/i,
+  alim:/mercado(?! ?livre| ?pago)|hipermerc|hiper\b|mercearia|gelat|99 ?food|supermerc|atacad|padaria|ifood|i food|restaur|lanch|pizz|a[çc]ougue|hortifr|rappi|burger|caf[eé]|sorvet|delivery|feira|bistr|churrasc|food/i,
   transp:/uber|veic|concession[aá]ri|auto ?pe[çc]as|oficina|mec[aâ]nic|borrachar|lava ?jato|detran|blablacar|comuto|concebra|conectcar|ecovias|autoban|arteris|\b99|posto|combust|gasolin|shell|ipiranga|petrobr|estacion|metr[oô]|[oô]nibus|ped[aá]gio|sem parar|veloe|bilhete|cabify|taxi|t[aá]xi/i,
   lazer:/cinema|netflix|spotify|disney|prime video|amazon prime|youtub|hbo|max\b|bar\b|show|ingresso|steam|playstation|xbox|teatro|parque|viagem|hotel|airbnb/i,
   saude:/farm[aá]cia|drogari|drogasil|droga ?raia|pague ?menos|panvel|consult[oó]rio|cl[ií]nica|laborat[oó]rio|exames?\b|dentist|odonto|hospital|unimed|amil\b|hapvida|ipasgo|sulam[eé]rica|bradesco sa[uú]de|plano de sa[uú]de|psic[oó]log|fisioter|[oó]tica|m[eé]dic|sa[uú]de/i,
   educ:/faculdade|universidad|p[oó]s.?gradua|mba\b|escola|col[eé]gio|cursos?\b|curs\b|udemy|alura|coursera|duolingo|matr[ií]cula|apostila|ead\b|educa/i,
   hobby:/livrar|papelar|arte|instrument|m[uú]sica|kalunga|hobby|craft/i,
   compras:/loja|shopping|amazon|mercado ?livre|mercadolivre|magalu|magazine|shein|shopee|renner|riachuelo|c&a|americanas|aliexpress|centauro|netshoes|zara|roupa|cal[çc]ado/i};
-const NOME_CAT={alim:/aliment|comida|mercado/i,transp:/transp/i,saude:/saude/i,educ:/educa|estud/i,lazer:/lazer/i,hobby:/hobb/i,compras:/compra/i};
+const NOME_CAT={viagem:/viage/i,alim:/aliment|comida|mercado/i,transp:/transp/i,saude:/saude/i,educ:/educa|estud/i,lazer:/lazer/i,hobby:/hobb/i,compras:/compra/i};
 function sugereCat(desc){
   const p=P(),d=String(desc||'').toLowerCase().replace(/\s+\d+\s*\/\s*\d+\s*$/,'').trim();
   for(const m of Object.values(S.months))if(m.pid===S.pid)for(const i of m.itens)if(!ENTRA(i.tipo)&&i.desc&&i.desc.toLowerCase().replace(/\s*\(\d+\/\d+\)$/,'').trim()===d&&p.cats.some(c=>c.id===i.cat))return i.cat;
@@ -1821,15 +1822,19 @@ function abrirImportar(){
 /* ---------- guia: como categorizar os gastos ---------- */
 const GUIA={
   alim:['Comida do dia a dia: mercado, padaria, feira, açougue, almoço do trabalho, lanche, delivery no lugar da comida de casa.','Bar ou restaurante para passear ou comemorar vai em Lazer.'],
-  transp:['Para se deslocar: combustível, Uber e 99, ônibus, pedágio, estacionamento, manutenção do carro.','IPVA, licenciamento e seguro do carro vão em Despesas do ano.'],
+  transp:['Para se deslocar no dia a dia: combustível, Uber e 99, ônibus, pedágio, estacionamento, manutenção do carro. Ir até um passeio na sua cidade também é Transporte.','IPVA, licenciamento e seguro do carro vão em Despesas do ano. O deslocamento de uma viagem vai em Viagem.'],
   saude:['Farmácia, consulta, exame, dentista, psicólogo, óculos.','Plano de saúde tem valor fixo: cadastre em Contas fixas.'],
   educ:['Livro, curso avulso, material de estudo, inscrição em prova, curso parcelado no cartão.','Mensalidade fixa da faculdade ou da pós vai em Contas fixas.'],
-  lazer:['Passeio e diversão: bar, restaurante fora da rotina, cinema, show, viagem, festa, ingresso.','Streaming que você paga todo mês vai em Contas fixas.'],
+  lazer:['Passeio e diversão: bar, restaurante fora da rotina, cinema, show, festa, ingresso, passeio de um dia.','Viagem com hospedagem fica melhor numa categoria Viagem. Streaming que você paga todo mês vai em Contas fixas.'],
+  viagem:['Tudo o que só existe por causa da viagem: hospedagem, passagem, combustível, pedágio e Uber da viagem, refeições e lanches fora, passeios e lembranças.','Presente que você daria de qualquer jeito, como o de Natal, vai em Outros.'],
   hobby:['O que você usa no seu hobby: material de desenho, instrumento, equipamento de esporte, jogos.',''],
   compras:['Coisas para você ou para a casa: roupa, calçado, eletrônico, utensílio, decoração.','Presente para outra pessoa vai em Outros.'],
   outros:['O que não cabe nas outras: presentes, doações, pet, tarifas, juros e IOF do banco ou do cartão.','Se Outros crescer muito, crie uma categoria nova em Metas.']
 };
 const DUVIDAS=[['Bar ou restaurante fora da rotina','Lazer. Comida do dia a dia é Alimentação.'],
+  ['Viagem','Crie a categoria Viagem (em <a href="#metas:cats">Metas › Categorias</a> ou em "+ Adicionar categoria" na hora de lançar) e lance nela o que só existe por causa da viagem: hospedagem, passagem, combustível e Uber da viagem, refeições fora, passeios e lembranças. Assim o relatório mostra quanto a viagem custou. Se ela passar do limite do mês, no fechamento você escolhe compensar nos meses seguintes.'],
+  ['Uber ou combustível para ir a um passeio','Na sua cidade, Transporte, mesmo indo a um lugar de lazer. Só o deslocamento de uma viagem vai em Viagem.'],
+  ['Presentes','Presente que você daria de qualquer jeito, como o de Natal ou de aniversário, vai em Outros, mesmo comprado na viagem. Lembrancinha da viagem vai em Viagem.'],
   ['Delivery','No lugar do almoço ou da janta de casa, Alimentação. Pedido especial para comemorar, Lazer.'],
   ['Dividi a conta e mandei Pix para um amigo','Use a categoria do que foi pago: bar é Lazer, mercado é Alimentação.'],
   ['Compra de mercado com produtos de limpeza','Tudo em Alimentação. Não precisa separar.'],
@@ -1843,7 +1848,7 @@ function vGuia(){
   $('#main').innerHTML=`<h1 class="pt">Como categorizar os gastos</h1><p class="muted">Um guia rápido para lançar cada gasto no lugar certo. Assim os limites do mês e os relatórios mostram para onde o seu dinheiro vai.</p>
   <section class="card"><h2>${I('list')} Antes de escolher a categoria</h2><ol class="guia">
   ${passo(1,'O valor é o mesmo todo mês?','Cadastre em <a href="#metas:fixos">Contas fixas</a> e não lance: o app desconta sozinho. Exemplos: aluguel, luz, internet, plano de saúde, mensalidade da pós, academia, assinaturas.')}
-  ${passo(2,'Vem uma vez por ano?','Cadastre em <a href="#planejar:anuais">Despesas do ano</a>: o app separa um pouco por mês. Exemplos: IPVA, IPTU, seguro do carro, material escolar.')}
+  ${passo(2,'Vem uma vez por ano?','Cadastre em <a href="#planejar:anuais">Despesas do ano</a>: o app separa um pouco por mês. Quando pagar, não lance de novo, porque o valor já foi descontado. Exemplos: IPVA, IPTU, seguro do carro, material escolar.')}
   ${passo(3,'Não é gasto?','Não lance: pagamento da fatura do cartão, transferência entre suas contas e dinheiro guardado na poupança.')}
   ${passo(4,'É um gasto do dia a dia?','Lance com a categoria do que você comprou, tanto faz se pagou no cartão, no Pix ou em dinheiro.')}</ol></section>
   <section class="card"><h2>${I('check')} A pergunta que resolve quase tudo</h2><p style="margin:0">“Eu gastaria isso de qualquer jeito?” Se sim, é uma categoria <b>essencial</b>, como Alimentação, Transporte, Saúde e Educação. Se foi escolha, passeio ou comemoração, é <b>qualidade de vida</b>, como Lazer, Hobbies e Compras pessoais. Almoço do trabalho é Alimentação. Jantar num restaurante chique para comemorar é Lazer.</p></section>
