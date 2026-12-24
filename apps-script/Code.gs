@@ -47,7 +47,9 @@ const MOT_EST = { emerg: 'Emergência (saúde, família)', imprev: 'Imprevisto (
 const DECISAO = { ok: 'Meta cumprida', compensar: 'Compensar nos próximos meses', reserva: 'Coberto pela reserva' };
 const CFG = { nome: 'Nome', renda: 'Renda mensal líquida', poupPct: 'Meta de poupança (%)', reserva: 'Reserva inicial', teto: 'Teto mensal do cartão', criado: 'Criado em',
   tema: 'Tema do app', resMeses: 'Reserva: meta em meses', pausa: 'Espera de 24 h a partir de (R$)', poupDesde: 'Meta de poupança desde',
-  separados: 'Poupança separada nos meses', movObj: 'Guardado em objetivos (sai da reserva)', desistiu: 'Economizado com a espera de 24 h', semAnuais: 'Sem despesas do ano', passosOk: 'Esconder primeiros passos', catsV: 'Versão das categorias' };
+  separados: 'Poupança separada nos meses', movObj: 'Guardado em objetivos (sai da reserva)', desistiu: 'Economizado com a espera de 24 h', semAnuais: 'Sem despesas do ano', passosOk: 'Esconder primeiros passos', catsV: 'Versão das categorias',
+  guiaCc: 'Guia do cartão (dados do app)' };
+const lerJson = s => { try { const o = JSON.parse(s); return o && typeof o === 'object' ? o : undefined; } catch (e) { return undefined; } };
 
 const inv = o => Object.fromEntries(Object.entries(o).map(([k, v]) => [v, k]));
 // Qual planilha usar: a da própria planilha (jeito 1) ou a planilha pessoal de quem abriu o link (jeito 2).
@@ -223,7 +225,7 @@ function carregar() {
       baseLog: linhas('log').filter(r => r[0] !== '').map(r => ({ em: r[0] instanceof Date ? r[0].toISOString() : String(r[0]), antes: r[1] === '' ? null : numero(r[1]), depois: r[2] === '' ? null : numero(r[2]), desde: mesDe(r[3]), motivo: String(r[4] || '') })),
       tema: String(cfg[CFG.tema] || 'A'), resMeses: numero(cfg[CFG.resMeses]) || 0, pausa: cfg[CFG.pausa] === undefined || cfg[CFG.pausa] === '' ? 300 : numero(cfg[CFG.pausa]),
       poupDesde: iso(cfg[CFG.poupDesde]), separados: String(cfg[CFG.separados] || '').split(/[,;\s]+/).filter(m => /^\d{4}-\d{2}$/.test(m)),
-      movObj: numero(cfg[CFG.movObj]), desistiu: numero(cfg[CFG.desistiu]), semAnuais: sim(cfg[CFG.semAnuais]), passosOk: sim(cfg[CFG.passosOk]), catsV: numero(cfg[CFG.catsV]),
+      movObj: numero(cfg[CFG.movObj]), desistiu: numero(cfg[CFG.desistiu]), semAnuais: sim(cfg[CFG.semAnuais]), passosOk: sim(cfg[CFG.passosOk]), catsV: numero(cfg[CFG.catsV]), guiaCc: lerJson(cfg[CFG.guiaCc]),
       objetivos: linhas('obj').filter(r => String(r[1]).trim()).map((r, i) => ({ id: String(r[0] || 'o' + i), nome: String(r[1]).trim(), valor: numero(r[2]), prazo: mesDe(r[3]), guardado: numero(r[4]) })),
       anuais: linhas('anuais').filter(r => String(r[1]).trim()).map((r, i) => ({ id: String(r[0] || 'a' + i), nome: String(r[1]).trim(), valor: numero(r[2]), mes: mesNum(r[3]) })),
       dividas: linhas('div').filter(r => String(r[1]).trim()).map((r, i) => ({ id: String(r[0] || 'd' + i), nome: String(r[1]).trim(), tipo: inv(TIPO_DIV)[r[2]] || 'outro', saldo: numero(r[3]), parcela: numero(r[4]), cet: numero(r[5]) })),
@@ -248,7 +250,8 @@ function salvarPerfil(p) {
   return comTrava(() => {
     reescrever('config', [[CFG.nome, p.nome], [CFG.renda, p.renda], [CFG.poupPct, p.poupPct], [CFG.reserva, p.reserva], [CFG.teto, p.teto], [CFG.criado, p.criado ? dataDe(p.criado) : new Date()],
       [CFG.tema, p.tema || 'A'], [CFG.resMeses, p.resMeses || ''], [CFG.pausa, p.pausa == null ? 300 : p.pausa], [CFG.poupDesde, p.poupDesde ? dataDe(p.poupDesde) : ''],
-      [CFG.separados, (p.separados || []).join(', ')], [CFG.movObj, p.movObj || 0], [CFG.desistiu, p.desistiu || 0], [CFG.semAnuais, p.semAnuais ? 'Sim' : ''], [CFG.passosOk, p.passosOk ? 'Sim' : ''], [CFG.catsV, p.catsV || '']]);
+      [CFG.separados, (p.separados || []).join(', ')], [CFG.movObj, p.movObj || 0], [CFG.desistiu, p.desistiu || 0], [CFG.semAnuais, p.semAnuais ? 'Sim' : ''], [CFG.passosOk, p.passosOk ? 'Sim' : ''], [CFG.catsV, p.catsV || ''],
+      [CFG.guiaCc, p.guiaCc ? JSON.stringify(p.guiaCc) : '']]);
     // categoria renomeada: atualiza os lançamentos antigos
     const antes = {}; linhas('cats').forEach(r => { if (r[0]) antes[String(r[0])] = String(r[1]).trim(); });
     const troca = {}; p.cats.forEach(c => { if (antes[c.id] && antes[c.id] !== c.nome) troca[antes[c.id]] = c.nome; });
