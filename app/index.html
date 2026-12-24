@@ -1891,14 +1891,14 @@ function abrirImportar(){
 /* ---------- guia: como categorizar os gastos ---------- */
 const GUIA={
   alim:['Comida do dia a dia: mercado, padaria, feira, açougue, almoço do trabalho, lanche, delivery no lugar da comida de casa.','Bar ou restaurante para passear ou comemorar vai em Lazer.'],
-  transp:['Para se deslocar no dia a dia: combustível, Uber e 99, ônibus, pedágio, estacionamento, manutenção do carro. Ir até um passeio na sua cidade também é Transporte.','IPVA, licenciamento e seguro do carro vão em Despesas do ano. O deslocamento de uma viagem vai em Viagem.'],
+  transp:['Para se deslocar no dia a dia: combustível, Uber e 99, ônibus, pedágio, estacionamento, manutenção do carro. Ir até um passeio na sua cidade também é Transporte.','IPVA, licenciamento e seguro do carro vão em Despesas do ano. O deslocamento de uma viagem vai em Viagem. Acessório opcional vai em Compras pessoais.'],
   saude:['Farmácia, consulta, exame, dentista, psicólogo, óculos.','Plano de saúde tem valor fixo: cadastre em Contas fixas.'],
   educ:['Livro, curso avulso, material de estudo, inscrição em prova, curso parcelado no cartão.','Mensalidade fixa da faculdade ou da pós vai em Contas fixas.'],
   lazer:['Passeio e diversão: bar, restaurante fora da rotina, cinema, show, festa, ingresso, passeio de um dia.','Viagem com hospedagem fica melhor numa categoria Viagem. Streaming que você paga todo mês vai em Contas fixas.'],
   viagem:['Tudo o que só existe por causa da viagem: hospedagem, passagem, combustível, pedágio e Uber da viagem, refeições e lanches fora, passeios e lembranças.','Presente que você daria de qualquer jeito, como o de Natal, vai em Outros.'],
   hobby:['O que você usa no seu hobby: material de desenho, instrumento, equipamento de esporte, jogos.',''],
   compras:['Coisas para você ou para a casa: roupa, calçado, eletrônico, utensílio, decoração.','Presente para outra pessoa vai em Outros.'],
-  outros:['O que não cabe nas outras: presentes, doações, pet, tarifas, juros e IOF do banco ou do cartão.','Se Outros crescer muito, crie uma categoria nova em Metas.']
+  outros:['O que não cabe nas outras: presentes, doações, pet, conserto da casa, tarifas, juros e IOF do banco ou do cartão.','Se Outros crescer muito, crie uma categoria nova em Metas.']
 };
 const DUVIDAS=[['Bar ou restaurante fora da rotina','Lazer. Comida do dia a dia é Alimentação.'],
   ['Viagem','Crie a categoria Viagem (em <a href="#metas:cats">Metas › Categorias</a> ou em "+ Adicionar categoria" na hora de lançar) e lance nela o que só existe por causa da viagem: hospedagem, passagem, combustível e Uber da viagem, refeições fora, passeios e lembranças. Assim o relatório mostra quanto a viagem custou. Se ela passar do limite do mês, no fechamento você escolhe compensar nos meses seguintes.'],
@@ -1907,7 +1907,10 @@ const DUVIDAS=[['Bar ou restaurante fora da rotina','Lazer. Comida do dia a dia 
   ['Delivery','No lugar do almoço ou da janta de casa, Alimentação. Pedido especial para comemorar, Lazer.'],
   ['Dividi a conta e mandei Pix para um amigo','Use a categoria do que foi pago: bar é Lazer, mercado é Alimentação.'],
   ['Compra de mercado com produtos de limpeza','Tudo em Alimentação. Não precisa separar.'],
-  ['Remédio ou conserto que não dava para esperar','Saúde ou Transporte, e marque "Emergência". O fechamento do mês leva isso em conta.'],
+  ['Remédio ou atendimento que não dava para esperar','Saúde, e marque "Emergência". O fechamento do mês leva isso em conta.'],
+  ['Conserto necessário','É o que precisa ser feito para algo voltar a funcionar bem ou com segurança. Do carro ou da moto, Transporte. Da casa, Outros. Se foi inesperado, marque "Emergência".'],
+  ['Melhoria ou acessório opcional','Compras pessoais, mesmo que seja para o carro ou para a casa. Na dúvida, pergunte: “continuaria funcionando bem sem isso?” Se sim, é melhoria. Se não, é conserto.'],
+  ['Manutenção que dá para prever','Revisão e troca de peças gastas podem ir em <a href="#planejar:anuais">Despesas do ano</a>: o app separa um pouco por mês. Nesse caso, não lance de novo ao pagar, para não contar duas vezes.'],
   ['Compra parcelada no cartão','A categoria do que você comprou. O app lança as próximas parcelas nos meses seguintes.'],
   ['Juros, IOF e tarifas do banco ou do cartão','Outros. Vale olhar de perto: é dinheiro que dá para evitar.'],
   ['Importei do banco e a categoria veio errada','Toque no lançamento e troque. Da próxima vez, o app usa a categoria que você escolheu para o mesmo nome.']];
