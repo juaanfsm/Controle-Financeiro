@@ -482,6 +482,15 @@ a.strip small{grid-column:1/3}
 .guia{list-style:none;margin:0;padding:0;display:grid;gap:14px}.guia li{display:flex;gap:12px;align-items:flex-start}.guia .gn{flex:0 0 28px;height:28px;border-radius:50%;background:var(--track);color:var(--ink);display:grid;place-items:center;font-weight:700;font-size:14px}.guia b{display:block}.guia li span:not(.gn){display:block;color:var(--mute);font-size:14px;margin-top:2px}
 .gcat{display:grid;gap:16px}@media(min-width:821px){.gcat{grid-template-columns:1fr 1fr}}.gc>b{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.gc>b .tag{margin-left:0;font-weight:500}.gc p{margin:4px 0 0}
 .lks{display:grid;gap:4px}.lk{display:flex;gap:12px;align-items:center;padding:10px 8px;margin:0 -8px;border-radius:12px;color:inherit;text-decoration:none}.lk:hover,.lk:focus-visible{background:var(--track)}.lk .ico{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:var(--track);flex:none}.lk .ico .ic{color:var(--fill)}.lk div{flex:1;min-width:0}.lk b{display:block;font-weight:600}.lk span{display:block;color:var(--mute);font-size:14px;margin-top:1px}.lk>.ic{flex:none;color:var(--mute);width:18px;height:18px}.lk>.vai{transform:rotate(-90deg);width:16px;height:16px}
+.lcc{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid var(--line);font-size:15px}.lcc b{flex:none;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}.lcc.tot{border-bottom:0;font-weight:600;margin-bottom:8px}.lcc.tot b{font-weight:700}.lcc.neg{color:var(--red)}
+.lcc+p{margin-top:10px}.gcE[open]>summary h2 .ic{transform:none}.gcE>summary h2 .gn{flex:0 0 28px;height:28px;border-radius:50%;background:var(--track);display:grid;place-items:center;font-size:14px}.gcE.ok>summary h2 .gn{background:#2f9e5b}.gcE.ok>summary h2 .gn .ic{color:#fff;width:17px;height:17px}.gcE:not([open]){padding-top:14px;padding-bottom:14px}.gcE p>.ic{width:16px;height:16px;vertical-align:-3px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.conta{margin:0 0 12px}.conta summary{cursor:pointer;font-size:14px;color:var(--mute);text-decoration:underline;min-height:36px;display:flex;align-items:center}
+.catCc .chips{margin:0}@media(max-width:560px){.catCc .chips{flex-basis:100%}.catCc .chip{flex:1;justify-content:center}}
+.quita{background:var(--track);border-radius:12px;padding:14px;margin:4px 0 10px;display:grid;gap:10px}.quita .addf{margin:0}.quita #qR{margin:0}
+.lsCc{margin:0;padding-left:18px;display:grid;gap:8px}
+.pcP{font:700 20px/1.3 var(--fh);margin:4px 0 14px;outline:0}.pcB{display:flex;gap:10px;align-items:center}.pcB [data-pc]{min-width:96px;justify-content:center}
+.pcR{display:flex;gap:12px;background:var(--track);border-radius:12px;padding:16px;margin-bottom:12px}.pcR .ic{flex:none;color:var(--fill);width:24px;height:24px}.pcR b{font:700 19px var(--fh)}.pcR p{margin:4px 0 0}
 .faq{margin:0;display:grid;gap:12px}.faq dt{font-weight:600}.faq dd{margin:2px 0 0;color:var(--mute)}
 .cardh h2{margin:0}
 .cardh a{font-size:14px;color:var(--mute);white-space:nowrap}
@@ -565,8 +574,8 @@ aside nav .ns a.on{background:transparent;box-shadow:none}
 
 <div id="rapido" class="sheet hide" role="dialog" aria-modal="true" aria-label="Lançar agora"><div class="in"></div></div>
 <div id="toast" class="toast hide" role="status"></div>
-<script src="config.js?v=c826983f06"></script>
-<script src="google.js?v=c826983f06"></script>
+<script src="config.js?v=a6dc53709c"></script>
+<script src="google.js?v=a6dc53709c"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -715,7 +724,8 @@ function diasRestantes(ym){const n=ymNow();if(ym<n)return 0;if(ym>n)return diasN
 const VIEWS=[['inicio','Início','home'],['lancamentos','Lançamentos','list'],['cartao','Cartão de crédito','card'],['planejar','Planejar','plan'],['fechamento','Fechar o mês','lock'],['ano','Visão do ano','cal'],['relatorios','Relatórios','chart'],['patrimonio','Patrimônio','gem'],['metas','Metas e salário','target'],['guia','Como categorizar','book'],['links','Guias e links úteis','link']];
 const view=()=>VIEWS.some(v=>v[0]===S.view)?S.view:'inicio';
 const GRUPOS=[[null,['inicio','lancamentos','cartao']],['Planejamento',['planejar','metas','fechamento']],['Análises',['ano','relatorios','patrimonio']],['Ajuda',['guia','links']]];
-const SUBS={planejar:[['passos','Primeiros passos'],['saude','Saúde financeira'],['reserva','Reserva'],['objetivos','Objetivos'],['anuais','Despesas do ano'],['dividas','Dívidas'],['5030','50/30/20'],['impulso','Contra o impulso']],
+const SUBS={cartao:[['mes','Este mês'],['largar','Largar o cartão'],['usar','Quando usar?']],
+  planejar:[['passos','Primeiros passos'],['saude','Saúde financeira'],['reserva','Reserva'],['objetivos','Objetivos'],['anuais','Despesas do ano'],['dividas','Dívidas'],['5030','50/30/20'],['impulso','Contra o impulso']],
   metas:[['renda','Renda e poupança'],['fixos','Contas fixas'],['cats','Categorias'],['backup','Sua planilha']]};
 const subDe=id=>(S.sub&&S.sub[id]&&SUBS[id].some(x=>x[0]===S.sub[id]))?S.sub[id]:SUBS[id][0][0];
 function navHTML(v){const vw=Object.fromEntries(VIEWS.map(x=>[x[0],x]));S.subAb=S.subAb||{};
@@ -883,7 +893,10 @@ function avisos(ym){
   if(c.emerg>0)a.push([`${brl(c.emerg)} deste mês foram marcados como emergência. Isso será considerado no fechamento.`,'ok']);
   const m=+ym.slice(5,7),prox=m%12+1;
   p.anuais.filter(d=>+d.mes===m||+d.mes===prox).forEach(d=>a.push([`<b>${esc(d.nome)}</b> vence em ${MESES[d.mes-1].toLowerCase()}: ${brl(d.valor)}. O app já separa ${brl(d.valor/12)} por mês para isso. <a href="#planejar:anuais">Ver despesas do ano</a>`,'ok']));
-  const sl=sugLimite(ym);if(sl)a.push([sl+' <a href="#cartao">Ver cartão</a>']);
+  const sl=sugLimite(ym);if(sl)a.push([sl+' <a href="#cartao:mes">Ver cartão</a>']);
+  if(ym===ymNow()&&p.guiaCc){const x=planoCartao(),v=R(x.escapou.reduce((s,i)=>s+i.valor,0));
+    if(v>0)a.push([`<b>${brl(v)}</b> foram para o cartão em categorias que você passou para o débito. <a href="#cartao:largar">Ver o guia</a>`]);
+    if(x.novas.length)a.push([`Entrou parcela nova no cartão depois do seu combinado. <a href="#cartao:largar">Ver o guia</a>`])}
   if(p.dividas.some(d=>d.tipo==='cartao'||d.tipo==='cheque')||c.desp.some(i=>/rotativo|cheque especial/i.test(i.desc)))a.push(['Você tem <b>rotativo do cartão ou cheque especial</b>. São os juros mais altos do mercado: quite primeiro ou troque por um empréstimo mais barato. <a href="#planejar:dividas">Ver dívidas</a>']);
   const nc=aConferir().length;if(nc)a.push([`${nc} ${nc>1?'lançamentos importados esperam':'lançamento importado espera'} conferência. <a href="#lancamentos:conferir">Conferir agora</a>`]);
   const pr=p.espera.filter(e=>Date.now()-new Date(e.em)>=864e5);if(pr.length)a.push([`${pr.length} ${pr.length>1?'compras passaram':'compra passou'} das 24 h de espera. Ainda quer? <a href="#inicio:espera">Decidir agora</a>`]);
@@ -1030,7 +1043,7 @@ function vLanc(){
     else if(r&&v){const x=splitDe(ext,g,0);dica=`${ch?'Extra além do salário base: '+brl(ext)+'. ':''}Recomendado guardar uma parte alta: guardar ${brl(x.res)} (reserva, dívidas, gastos sazonais) e deixar ${brl(x.liv)} livre para gastar.`}
     else if(!r&&cc&&n>1&&v)dica=`${n} parcelas de ${brl(v/n)}, uma em cada mês a partir de ${nomeMes(F.data.value.slice(0,7)||S.ym)}.`;
     else if(!r&&v){const cat=calc(F.data.value.slice(0,7)||S.ym).cats.find(x=>x.id===F.cat.value);if(cat)dica=`${cat.nome}: depois deste gasto restariam ${brl(cat.resta-v)}.`}
-    if(!r&&cc&&EVITAVEL[F.mot.value])dica+=' Dica: dá para pagar no Pix ou débito e evitar o cartão?';
+    const dc=r?'':dicaCartao(cc?'cc':'',F.cat.value,n);if(dc)dica+=dc;else if(!r&&cc&&EVITAVEL[F.mot.value])dica+=' Dica: dá para pagar no Pix ou débito e evitar o cartão?';
     $('#lDica').textContent=dica;
     S.hot.draft={guard:F.guard.value,tipo:F.tipo.value,data:F.data.value,valor:F.valor.value,desc:F.desc.value,cat:F.cat.value,forma:F.forma.value,parc:F.parc.value,mot:F.mot.value,emerg:F.emerg.checked};
   };
@@ -1085,7 +1098,7 @@ function abrirRapido(tipo){
   const sh=$('#rapido');mostrar(sh);
   const chips=(nome,ops,atual,big)=>`<div class="chips ${big?'big':''}" role="radiogroup">${ops.map(([k,v,ic])=>`<button type="button" role="radio" aria-checked="${k===atual}" class="chip ${k===atual?'on':''}" data-${nome}="${esc(k)}">${ic||''}${esc(v)}</button>`).join('')}</div>`;
   const dataQ=()=>{if(Q.dia==='hoje')return hoje();if(Q.dia==='ontem'){const d=new Date(Date.now()-864e5);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())}return Q.data||hoje()};
-  const dicaG=()=>{const c=calc(dataQ().slice(0,7)).cats.find(x=>x.id===Q.cat),v=num(Q.valor);let d='';if(c)d=`${c.nome}: ${v?'depois deste gasto restariam '+brl(c.resta-v):'restam '+brl(c.resta)+' no mês'}.`;if(Q.forma==='cc'&&EVITAVEL[Q.mot])d+=' Dá para pagar no Pix ou débito?';return d};
+  const dicaG=()=>{const c=calc(dataQ().slice(0,7)).cats.find(x=>x.id===Q.cat),v=num(Q.valor);let d='';if(c)d=`${c.nome}: ${v?'depois deste gasto restariam '+brl(c.resta-v):'restam '+brl(c.resta)+' no mês'}.`;const dc=dicaCartao(Q.forma,Q.cat,Q.parc);if(dc)d+=dc;else if(Q.forma==='cc'&&EVITAVEL[Q.mot])d+=' Dá para pagar no Pix ou débito?';return d};
   const draw=()=>{
     const r=ENTRA(Q.tipo),cc=Q.forma==='cc',ch=Q.tipo==='c';
     const base=rendaDo(dataQ().slice(0,7)),v=num(Q.valor),ext=ch?R(v-base):v;
@@ -1111,7 +1124,7 @@ function abrirRapido(tipo){
     $('#rValor').oninput=e=>{Q.valor=e.target.value;const d=$('#rDica');if(d&&!r)d.textContent=dicaG()};
     if(ch)$('#rValor').onchange=draw;
     $('#rDesc').oninput=e=>{Q.desc=e.target.value};
-    if($('#rParc'))$('#rParc').onchange=e=>{Q.parc=+e.target.value};
+    if($('#rParc'))$('#rParc').onchange=e=>{Q.parc=+e.target.value;$('#rDica').textContent=dicaG()};
     if($('#rMot'))$('#rMot').onchange=e=>{Q.mot=e.target.value;draw()};
     if($('#rEm'))$('#rEm').onchange=e=>{Q.emerg=e.target.checked};
     if($('#rGuard'))$('#rGuard').oninput=e=>{Q.pr=+e.target.value};
@@ -1133,6 +1146,8 @@ function abrirRapido(tipo){
 function fecharRapido(){sair($('#rapido'),340);const f=$('#fab');if(f&&getComputedStyle(f).display!=='none')f.focus()}
 addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(!$('#rapido').classList.contains('hide'))fecharRapido();else if(!$('#folha').classList.contains('hide'))fecharFolha();else fecharDial()});
 /* ---------- ajuda contra o impulso: pausa de 24 h ---------- */
+// lembra, na hora de lançar, o que a pessoa combinou no guia do cartão
+function dicaCartao(forma,cat,parc){const g=P().guiaCc;if(!g||forma!=='cc')return'';if(+parc>1)return g.parc?' Você combinou não criar parcelas novas.':'';return g.deb&&g.deb[cat]?` Você combinou pagar ${nomeCat(cat)} no débito ou Pix.`:''}
 function precisaPausa(o){const p=P();return o.tipo==='d'&&o.forma==='cc'&&!!EVITAVEL[o.mot]&&+p.pausa>0&&o.valor>=+p.pausa}
 function pausaPainel(el,o,comprar,esperou){
   el.innerHTML=`<div class="banner" style="margin:0">${I('clock')}<div class="gr"><b>Compra grande por impulso?</b><br><span class="small">${brl(o.valor)} no cartão por ${esc(MOT_CC[o.mot]||'impulso').toLowerCase()}. Que tal esperar 24 h? Muita vontade passa sozinha.</span></div>
@@ -1275,7 +1290,7 @@ function vCartao(){
   const partVar=c.gastoVar?Math.round(c.cartaoItens.reduce((a,i)=>a+i.valor,0)/c.gastoVar*100):0;
   const maxF=Math.max(1,...futuras.map(f=>f[1]),p.teto||0);
   const sl=sugLimite(S.ym);
-  $('#main').innerHTML=`${sl?`<div class="banner">${I('card')}<div class="gr">${sl}</div>${p.teto?`<button id="baixaTeto">Baixar teto para ${brl(Math.floor(p.teto*0.9/10)*10)}</button>`:''}</div>`:''}<section class="hero"><div class="readout"><small>Fatura estimada de ${esc(nomeMes(S.ym))}</small>
+  $('#main').innerHTML=`<h1 class="pt">Cartão de crédito</h1>${subnav('cartao')}<div data-secao="mes">${sl?`<div class="banner">${I('card')}<div class="gr">${sl}</div>${p.teto?`<button id="baixaTeto">Baixar teto para ${brl(Math.floor(p.teto*0.9/10)*10)}</button>`:''}</div>`:''}<section class="hero"><div class="readout"><small>Fatura estimada de ${esc(nomeMes(S.ym))}</small>
   <div class="big ${p.teto&&c.cartao>p.teto?'neg':''}">${brl(c.cartao)}</div>
   ${p.teto?`${barra(c.cartao,p.teto)}<small>${c.cartao>p.teto?'Passou '+brl(c.cartao-p.teto)+' do':'Faltam '+brl(p.teto-c.cartao)+' para o'} seu teto de ${brl(p.teto)}</small>`:'<small>Defina um teto mensal para o cartão em <a href="#metas" style="color:#fff">Metas</a>.</small>'}</div>
   <div class="strips">
@@ -1286,13 +1301,156 @@ function vCartao(){
   </div></section>
   <div class="grid2"><section class="card"><h2>Por que você usou o cartão</h2><div class="rows">
   ${Object.keys(MOT_CC).map(k=>{const v=porMot[k]||0;const t=c.cartaoItens.reduce((a,i)=>a+i.valor,0);return `<div class="row"><div class="t"><b>${MOT_CC[k]}${EVITAVEL[k]?'<span class="tag red">evitável</span>':''}</b><span>${brl(v)}</span></div><div class="bar"><i class="${EVITAVEL[k]&&v?'over':''}" style="width:${pct(v,t)}%"></i></div></div>`}).join('')}
-  </div><p class="small muted" style="margin-top:14px">Para usar menos o cartão: pague no Pix ou débito o que cabe no mês, e deixe o cartão para compras planejadas.</p></section>
+  </div><p class="small muted" style="margin-top:14px">Para usar menos o cartão: pague no Pix ou débito o que cabe no mês, e deixe o cartão para compras planejadas. <a href="#cartao:largar">Ver o guia em 5 etapas</a></p></section>
   <section class="card"><h2>Próximas faturas (só parcelas)</h2><div class="rows">
   ${futuras.map(([ym,v])=>`<div class="row"><div class="t"><b>${esc(cap(nomeMes(ym)))}</b><span>${brl(v)}</span></div><div class="bar"><i style="width:${v/maxF*100}%"></i></div></div>`).join('')}
   </div></section></div>
   <section class="card"><h2>Compras no cartão em ${esc(nomeMes(S.ym))}</h2>
-  ${c.cartaoItens.length?`<table class="stack"><thead><tr><th>Data</th><th>Descrição</th><th>Motivo</th><th class="r">Valor</th></tr></thead><tbody>${c.cartaoItens.slice().sort((a,b)=>b.data.localeCompare(a.data)).map(i=>`<tr><td>${dataBR(i.data)}</td><td>${esc(i.desc)}</td><td>${esc(MOT_CC[i.motcc]||'')}</td><td class="r">${brl(i.valor)}</td></tr>`).join('')}</tbody></table>`:'<p class="muted">Nenhuma compra no cartão neste mês.</p>'}</section>`;
+  ${c.cartaoItens.length?`<table class="stack"><thead><tr><th>Data</th><th>Descrição</th><th>Motivo</th><th class="r">Valor</th></tr></thead><tbody>${c.cartaoItens.slice().sort((a,b)=>b.data.localeCompare(a.data)).map(i=>`<tr><td>${dataBR(i.data)}</td><td>${esc(i.desc)}</td><td>${esc(MOT_CC[i.motcc]||'')}</td><td class="r">${brl(i.valor)}</td></tr>`).join('')}</tbody></table>`:'<p class="muted">Nenhuma compra no cartão neste mês.</p>'}</section></div>
+  <div data-secao="largar">${guiaCartaoHTML()}</div><div data-secao="usar">${usarCartaoHTML()}</div>`;
   if($('#baixaTeto'))$('#baixaTeto').onclick=()=>{p.teto=Math.floor(p.teto*0.9/10)*10;salvaPerfil();vibra();toast('Teto do cartão: '+brl(p.teto)+'.');render()};
+  ligaGuiaCartao();ligaUsarCartao();ligaSub('cartao');
+}
+
+/* ---------- guia para largar o cartão ---------- */
+// p.guiaCc guarda só as escolhas da pessoa: {parc:'data do combinado',deb:{categoria:'data'},fica:[categorias],lim,auto,apps}. O resto é calculado na hora.
+const guiaDe=p=>{const g=p.guiaCc&&typeof p.guiaCc==='object'?p.guiaCc:{};g.deb=g.deb&&typeof g.deb==='object'?g.deb:{};g.fica=Array.isArray(g.fica)?g.fica:[];return p.guiaCc=g};
+const sobe=(v,m)=>Math.ceil((v-0.005)/m)*m;
+// quanto vale hoje uma sequência de n parcelas iguais, se o dinheiro ficar rendendo i% ao mês até cada vencimento
+const valorHoje=(v,n,i)=>{let s=0;for(let k=1;k<=n;k++)s+=v/Math.pow(1+i/100,k);return R(s)};
+// base das médias: até 3 meses completos; sem nenhum, os últimos 30 dias (uma fatura importada cai em dois meses do calendário)
+function baseCartao(){
+  const h=ymNow(),gastos=m=>itens(m).filter(i=>i.tipo==='d'&&!i.parc),ant=[1,2,3].map(k=>addYM(h,-k)).filter(m=>gastos(m).length);
+  // mês que só tem gastos do fim é sobra de uma fatura importada e puxaria a média para baixo
+  const cheios=ant.filter(m=>gastos(m).some(i=>+i.data.slice(8,10)<=10));
+  const de=(l,ms,txt)=>({l,n:ms||1,txt});
+  if(cheios.length)return de(cheios.flatMap(gastos),cheios.length,cheios.length>1?'média de '+cheios.map(m=>nomeMes(m,1)).reverse().join(', '):nomeMes(cheios[0]));
+  const d=new Date();d.setDate(d.getDate()-30);const ini=d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+  const l=[h,addYM(h,-1)].flatMap(gastos).filter(i=>i.data>=ini&&i.data<=hoje());
+  return l.length?de(l,1,'últimos 30 dias'):de(ant.flatMap(gastos),ant.length,ant.length?'média dos meses lançados':'');
+}
+function planoCartao(){
+  const p=P(),G=guiaDe(p),h=ymNow(),prox=addYM(h,1),B=baseCartao(),c=calc(h),renda=rendaDo(h);
+  const ids=new Set(p.cats.map(x=>x.id)),cat=i=>ids.has(i.cat)?i.cat:'outros',cc={},fora={};
+  B.l.forEach(i=>{const o=i.forma==='cc'?cc:fora;o[cat(i)]=(o[cat(i)]||0)+i.valor/B.n});
+  const parcMes=m=>R(itens(m).filter(i=>i.parc&&i.forma==='cc').reduce((a,i)=>a+i.valor,0));
+  const futuros=mesesDoPerfil().filter(m=>m>h&&parcMes(m)>0),ult=futuros[futuros.length-1]||h;
+  const aVencer=i=>i.parc&&i.forma==='cc'&&i.data>hoje(),faltaNoMes=R(itens(h).filter(aVencer).reduce((a,i)=>a+i.valor,0));
+  const grupos={};[...new Set([h,...futuros])].forEach(m=>itens(m).forEach(i=>{if(!aVencer(i))return;const g=grupos[i.parc.g]=grupos[i.parc.g]||{id:i.parc.g,nome:i.desc.replace(/\s*\(\d+\/\d+\)\s*$/,''),valor:i.valor,n:0,total:0};g.n++;g.total=R(g.total+i.valor);g.fim=m}));
+  const parcelas=Object.values(grupos).sort((a,b)=>b.total-a.total);
+  const cats=p.cats.map(x=>{const cx=c.cats.find(y=>y.id===x.id),v=R(cc[x.id]||0),f=R(fora[x.id]||0),deb=!!G.deb[x.id],cabe=t=>+x.pct>0&&cx.lim>0?Math.min(t,cx.lim):t;
+    // fora do cartão: o que já é pago assim e, se a categoria mudou, tudo o que ela gasta, até o limite dela
+    return{id:x.id,nome:x.nome,cc:v,deb,fica:G.fica.includes(x.id),leva:deb?R(cabe(v+f)):0,foraPlano:R(cabe(deb?v+f:f))}});
+  const fixosFora=R(c.fixos-c.cartaoFixos),dividas=R(p.dividas.filter(d=>!pareceFixa(d.nome)).reduce((a,d)=>a+(+d.parcela||0),0));
+  const dia=R(cats.reduce((a,x)=>a+x.foraPlano,0)),avista=R(cats.reduce((a,x)=>a+x.cc,0)),resto=R(cats.filter(x=>!x.deb).reduce((a,x)=>a+x.cc,0));
+  const maxima=R(Math.max(0,renda-fixosFora-c.anual-dividas-c.metaBase-dia));
+  const comp=m=>R(parcMes(m)+c.cartaoFixos),teto=m=>{const a=sobe(comp(m)+resto,50);return a<=maxima?a:Math.max(sobe(comp(m),50),Math.floor(maxima/50)*50)};
+  const depoisDe=m=>R(futuros.filter(x=>x>m).reduce((a,x)=>a+parcMes(x),0)),limite=m=>sobe(Math.max(maxima,comp(addYM(m,1)))+depoisDe(addYM(m,1)),100);
+  const limites=[[h,sobe(limite(h)+faltaNoMes,100)]];
+  for(let m=prox;m<=ult;m=addYM(m,1)){const v=limite(m),a=limites[limites.length-1][1];if(m===ult?v<a:v<=a*0.8&&limites.length<3)limites.push([m,v])}
+  const noMes=itens(h).filter(i=>i.tipo==='d'&&i.forma==='cc');
+  const novas=G.parc?noMes.filter(i=>i.parc&&i.parc.i===1&&i.data>G.parc):[];
+  const escapou=noMes.filter(i=>!i.parc&&G.deb[cat(i)]&&i.data>G.deb[cat(i)]);
+  return{p,G,h,prox,tem:B.l.length>0,base:B.txt,c,renda,cats,parcelas,fixosFora,dividas,dia,avista,resto,maxima,limites,novas,escapou,
+    parcAgora:parcMes(h),parcProx:parcMes(prox),ult,comprometido:comp(prox),tetoSug:teto(prox),
+    foraMedia:R(Object.values(fora).reduce((a,v)=>a+v,0)),
+    lista:cats.filter(x=>x.cc>=1||x.deb||x.fica).sort((a,b)=>b.cc-a.cc)};
+}
+function etapasCartao(x){const{p,G}=x;return[
+  ['Veja para onde vai o salário',x.renda>0&&x.tem],
+  ['Pare de criar parcelas',!!G.parc&&!x.novas.length],
+  ['Leve o dia a dia para o débito',x.tem&&x.lista.every(c=>c.deb||c.fica)&&(!x.lista.length||x.lista.some(c=>c.deb))],
+  ['Baixe o teto e o limite',p.teto>0&&!!G.lim],
+  ['Use com consciência',!!G.auto&&!!G.apps&&+p.pausa>0]]}
+const linhaCc=(n,v,neg)=>`<div class="lcc ${neg||''}"><span>${n}</span><b>${v}</b></div>`;
+function guiaCartaoHTML(){
+  const x=planoCartao(),{p,G,c}=x,E=etapasCartao(x),feitas=E.filter(e=>e[1]).length,atual=E.findIndex(e=>!e[1]);
+  const mesDe=m=>esc(nomeMes(m)),base=esc(x.base);
+  const S1=()=>{
+    if(!(x.renda>0))return`<p>Informe seu salário e suas contas fixas para o app fazer as contas.</p><a class="btn" href="#metas:renda">Informar meu salário</a>`;
+    if(!x.tem)return`<p>Lance ou importe a fatura do cartão para o app mostrar quanto do seu salário ela leva.</p><a class="btn" href="#lancamentos">Ir para Lançamentos</a>`;
+    const total=R(c.fixos+c.anual+x.dividas+x.foraMedia+x.parcAgora+x.avista),sobra=R(x.renda-total),cartao=R(x.parcAgora+x.avista+c.cartaoFixos),ie=R((x.parcAgora+p.dividas.reduce((a,d)=>a+(+d.parcela||0),0))/x.renda*100);
+    return`<p>O cartão leva <b>${Math.round(cartao/x.renda*100)}% do seu salário</b>.</p>
+    ${linhaCc('Salário base',brl(x.renda))}${linhaCc(c.cartaoFixos?'Contas fixas (com as do cartão)':'Contas fixas','− '+brl(c.fixos))}${c.anual?linhaCc('Despesas do ano, por mês','− '+brl(c.anual)):''}${x.dividas?linhaCc('Dívidas','− '+brl(x.dividas)):''}${linhaCc('Débito, Pix e dinheiro','− '+brl(x.foraMedia))}${linhaCc('Cartão: parcelas deste mês','− '+brl(x.parcAgora))}${linhaCc('Cartão: compras à vista','− '+brl(x.avista))}${linhaCc(sobra<0?'Falta por mês':'Sobra por mês',brl(Math.abs(sobra)),'tot'+(sobra<0?' neg':''))}
+    <p class="small muted">Gastos do dia a dia: ${base}. Sua meta é guardar ${brl(c.metaBase)} por mês.</p>
+    <p class="small">Parcelas e dívidas somam <b>${ie.toLocaleString('pt-BR',{maximumFractionDigits:0})}%</b> da renda. ${ie<=30?'O livro da CVM considera saudável até 30%.':ie<=45?'O livro da CVM considera saudável até 30%. Entre 31% e 45%, é hora de rever os hábitos.':'O livro da CVM considera saudável até 30%. Comece pelas parcelas.'}${ie<=30&&x.avista>x.parcAgora?' O maior peso está nas compras à vista do dia a dia, e isso dá para mudar já.':''}</p>
+    ${c.cartaoFixos?'<p class="small muted">Se uma conta fixa do cartão também veio na fatura importada, ela está contada duas vezes. Apague uma das duas.</p>':''}`};
+  const S2=()=>`<p>Enquanto houver parcela antiga, não crie outra. ${x.parcelas.length?`As de hoje terminam em <b>${mesDe(x.ult)}</b>.`:'Você não tem parcelas para os próximos meses.'}</p>
+    ${x.parcelas.map(g=>`<div class="item"><span class="ico">${I('cal')}</span><div class="gr"><b>${esc(g.nome)}</b><small>${g.n>1?`faltam ${g.n} de ${brl(g.valor)}`:`falta 1 de ${brl(g.valor)}`} · até ${esc(nomeMes(g.fim,1))}</small></div>${g.n>1?`<button class="ghost" data-quita="${esc(g.id)}" aria-expanded="false">Quitar antes?</button>`:''}</div>`).join('')}
+    ${x.parcelas.length?'<p class="small muted" style="margin-top:10px">Sem juros e sem desconto, pague no prazo e deixe o dinheiro rendendo. Com juros, peça o valor para quitar: adiantar dá direito a desconto dos juros.</p>':''}
+    ${x.novas.length?`<p class="neg small">Depois do combinado, entrou ${x.novas.length>1?x.novas.length+' parcelamentos novos':'um parcelamento novo'}: ${x.novas.map(i=>esc(i.desc.replace(/\s*\(\d+\/\d+\)\s*$/,''))).join(', ')}.</p><button id="gcParc">Recomeçar o combinado</button>`:G.parc?'<p class="small"><b>Combinado:</b> nenhuma parcela nova desde '+dataBR(G.parc)+'. <button class="link" id="gcParcX">Desfazer</button></p>':'<button id="gcParc">Combinado: sem parcelas novas</button>'}`;
+  const S3=()=>{const falta=x.lista.filter(k=>!k.deb&&!k.fica).length,leva=R(x.lista.reduce((a,k)=>a+k.leva,0));
+    return!x.lista.length?`<p>${x.tem?'Não há compras à vista no cartão neste período. Continue assim.':'Depois de lançar as compras do cartão, as categorias aparecem aqui.'}</p>`:`<p>Comece pela maior. No débito ou Pix, o dinheiro sai na hora e a compra pesa mais.</p>
+    ${x.lista.map(k=>`<div class="item catCc"><span class="ico">${icCat(k.id)}</span><div class="gr"><b>${esc(k.nome)}</b><small>${k.cc>=1?brl(k.cc)+' por mês no cartão':'nada à vista no cartão'}</small></div><div class="chips" role="group" aria-label="Como pagar ${esc(k.nome)}"><button class="chip ${k.deb?'on':''}" data-gcat="${esc(k.id)}" data-para="deb" aria-pressed="${k.deb}">Débito ou Pix</button><button class="chip ${k.fica?'on':''}" data-gcat="${esc(k.id)}" data-para="fica" aria-pressed="${k.fica}">Cartão</button></div></div>`).join('')}
+    ${leva?`<div class="banner" style="margin:12px 0 0">${I('cash')}<div class="gr"><b>Deixe ${brl(leva)} na conta para o primeiro mês</b><br><span class="small">No mês da troca você paga a fatura antiga e os gastos novos ao mesmo tempo. A conta considera cada categoria dentro do limite dela. Se não couber, mude uma por mês. Férias e 13º ajudam.</span></div></div>`:''}
+    ${x.escapou.length?`<p class="neg small" style="margin-top:10px">Neste mês, ${brl(x.escapou.reduce((a,i)=>a+i.valor,0))} dessas categorias ainda foram para o cartão.</p>`:''}
+    ${falta?`<p class="small muted" style="margin-top:10px">${falta>1?'Faltam '+falta+' categorias':'Falta 1 categoria'} para decidir. Deixe no cartão só compras online, viagens e assinaturas.</p>`:''}`};
+  const S4=()=>{if(!(x.renda>0)||!x.tem)return'<p>Complete a primeira etapa para o app calcular o teto e o limite.</p>';
+    const cheio=x.comprometido>x.maxima+0.005,livre=R(Math.max(0,x.tetoSug-x.comprometido)),igual=p.teto>0&&p.teto<=x.tetoSug;
+    return`<p><b>Teto</b> é quanto você aceita gastar no cartão por mês. <b>Limite</b> é o que o banco libera.</p>
+    ${linhaCc('Fatura máxima que cabe no mês',brl(x.maxima))}${linhaCc(c.cartaoFixos?'Parcelas e contas fixas em '+esc(nomeMes(x.prox,1)):'Parcelas em '+esc(nomeMes(x.prox,1)),brl(x.comprometido))}${linhaCc('Espaço para compras novas',brl(livre))}${linhaCc('Teto sugerido',brl(x.tetoSug),'tot')}
+    <details class="conta"><summary>Como chegamos à fatura máxima</summary>${linhaCc('Salário base',brl(x.renda))}${linhaCc('Contas fixas fora do cartão','− '+brl(x.fixosFora))}${c.anual?linhaCc('Despesas do ano, por mês','− '+brl(c.anual)):''}${x.dividas?linhaCc('Dívidas','− '+brl(x.dividas)):''}${linhaCc('Meta de poupança','− '+brl(c.metaBase))}${linhaCc('Dia a dia no débito ou Pix','− '+brl(x.dia))}${linhaCc('Fatura máxima',brl(x.maxima),'tot')}<p class="small muted">O dia a dia entra até o limite de cada categoria. Conta adaptada da <a href="https://www.serasa.com.br/credito/blog/cartao-de-credito-afinal-qual-o-limite-ideal/" target="_blank" rel="noopener">Serasa</a>. O teto sugerido fica abaixo da fatura máxima quando você já gasta menos que isso.</p></details>
+    ${cheio?`<p class="neg small">O que já está no cartão passa do que cabe no mês em ${brl(x.comprometido-x.maxima)}. Evite compras novas nele e reveja os gastos do dia a dia.</p>`:''}
+    ${igual?`<p class="small"><b>Seu teto:</b> ${brl(p.teto)}. O app avisa se o cartão passar disso.</p>`:x.tetoSug>0?`<button id="gcTeto">Usar teto de ${brl(x.tetoSug)}</button>${p.teto?` <span class="small muted">Hoje: ${brl(p.teto)}</span>`:''}`:''}
+    ${x.tetoSug>0?`<h3 style="margin-top:18px">Limite para pedir ao banco</h3>${x.limites.map(([m,v],i)=>linhaCc(i?'Pagas as parcelas de '+esc(nomeMes(m,1)):'Agora, com a fatura paga','até '+brl(v))).join('')}
+    <p class="small muted">É a fatura máxima mais as parcelas que vencem depois, somando todos os seus cartões. Voltar a aumentar depende de análise do banco: se há uma viagem à vista, deixe folga.</p>`:''}
+    <label class="chk"><input type="checkbox" data-gchk="lim" ${G.lim?'checked':''}>Já ajustei o limite no banco</label>`};
+  const S5=()=>`<p>O cartão vira uma ferramenta: poucas compras, planejadas e pagas por inteiro.</p>
+    <label class="chk"><input type="checkbox" data-gchk="auto" ${G.auto?'checked':''}>Fatura no débito automático, pelo valor total</label>
+    <label class="chk"><input type="checkbox" data-gchk="apps" ${G.apps?'checked':''}>Tirei o cartão dos apps de comida, transporte e lojas</label>
+    <p class="small" style="margin-top:6px">${+p.pausa>0?`${I('check')} Espera de 24 h ligada para compras por impulso a partir de ${brl(p.pausa)}.`:'A espera de 24 h está desligada. <a href="#planejar:impulso">Ligar</a>'}</p>
+    <p class="small muted">Nunca pague só o mínimo nem parcele a fatura: os juros estão entre os mais altos que existem. Se faltar dinheiro, use a reserva ou procure um crédito mais barato.</p>
+    <button class="ghost" data-sub="cartao:usar">Quando usar o cartão?</button>`;
+  const corpo=[S1,S2,S3,S4,S5];
+  S.gcAb=S.gcAb||{};
+  return`<section class="card gcTopo"><h2>${I('card')} Largar o cartão, em 5 etapas</h2>
+  <p>${atual<0?'Você completou o guia. Agora é manter: volte aqui quando o mês virar.':`Você está na etapa ${atual+1}: <b>${E[atual][0].charAt(0).toLowerCase()+E[atual][0].slice(1)}</b>.`}</p>${barra(feitas,E.length)}
+  <p class="small muted" style="margin:8px 0 0">${feitas} de ${E.length} feitas. As contas usam os seus lançamentos e mudam com eles.</p></section>
+  ${E.map(([n,ok],i)=>{const ab=S.gcAb[i]!=null?S.gcAb[i]:i===atual;return`<details class="card gcE ${ok?'ok':''}" data-ge="${i}" ${ab?'open':''}><summary><h2><span class="gn">${ok?I('check'):i+1}</span>${n}${ok?'<span class="sr">, feita</span>':''}</h2>${I('chev')}</summary>${corpo[i]()}</details>`}).join('')}`;
+}
+function ligaGuiaCartao(){
+  const p=P(),G=guiaDe(p),salva=msg=>{salvaPerfil();vibra();if(msg)toast(msg);render()};
+  // guarda o que está aberto agora, para a etapa não fechar sozinha quando fica pronta
+  const fixa=()=>document.querySelectorAll('[data-ge]').forEach(d=>{S.gcAb[d.dataset.ge]=d.open});
+  document.querySelectorAll('[data-ge]>summary').forEach(s=>s.addEventListener('click',()=>setTimeout(fixa,0)));
+  if($('#gcParc'))$('#gcParc').onclick=()=>{fixa();G.parc=hoje();salva('Combinado. O app avisa se entrar parcela nova.')};
+  if($('#gcParcX'))$('#gcParcX').onclick=()=>{fixa();delete G.parc;salva()};
+  if($('#gcTeto'))$('#gcTeto').onclick=()=>{fixa();const antes=p.teto;p.teto=planoCartao().tetoSug;S.metasDraft=null;salvaPerfil();vibra();render();toast('Teto do cartão: '+brl(p.teto)+'.','Desfazer',()=>{p.teto=antes;S.metasDraft=null;salvaPerfil();render()})};
+  document.querySelectorAll('[data-gcat]').forEach(b=>b.onclick=()=>{fixa();const id=b.dataset.gcat,deb=b.dataset.para==='deb',tinha=deb?!!G.deb[id]:G.fica.includes(id);
+    delete G.deb[id];G.fica=G.fica.filter(k=>k!==id);if(!tinha){if(deb)G.deb[id]=hoje();else G.fica.push(id)}salva()});
+  document.querySelectorAll('[data-gchk]').forEach(b=>b.onchange=()=>{fixa();G[b.dataset.gchk]=b.checked;salva()});
+  document.querySelectorAll('[data-quita]').forEach(b=>b.onclick=()=>{
+    const it=b.closest('.item'),ja=it.nextElementSibling;document.querySelectorAll('.quita').forEach(q=>q.remove());document.querySelectorAll('[data-quita]').forEach(o=>o.setAttribute('aria-expanded','false'));
+    if(ja&&ja.classList.contains('quita'))return;
+    const g=planoCartao().parcelas.find(k=>k.id===b.dataset.quita);b.setAttribute('aria-expanded','true');
+    it.insertAdjacentHTML('afterend',`<div class="quita"><p class="small" style="margin:0">Pergunte ao banco ou à loja: “Quanto fica para quitar hoje ${g.n>1?'as '+g.n+' parcelas que faltam':'a parcela que falta'}?”</p><div class="addf"><label>Valor para quitar hoje (R$)<input id="qV" inputmode="decimal" placeholder="0,00"></label><label>Seu dinheiro rende (% ao mês)<input id="qI" type="number" min="0" max="5" step="0.1" value="0.9"></label></div><p class="small" id="qR" role="status"></p><p class="small muted" style="margin:0">0,9% é perto do que rende um investimento que segue a Selic, já sem imposto (dezembro de 2026).</p></div>`);
+    const conta=()=>{const v=num($('#qV').value),i=Math.min(5,Math.max(0,+$('#qI').value||0)),hj=valorHoje(g.total/g.n,g.n,i),r=$('#qR');
+      if(!v){r.innerHTML=`Faltam <b>${brl(g.total)}</b>. Só compensa quitar por menos de <b>${brl(hj)}</b>.`;return}
+      if(v>=hj-0.005){r.innerHTML=`<b>Não compensa.</b> O desconto é de ${brl(Math.max(0,g.total-v))}, e deixar o dinheiro rendendo dá cerca de ${brl(g.total-hj)}.`;return}
+      const res=reservaAtual(),cv=custoVida(),fica=cv>0?Math.max(0,res-v)/cv:0;
+      r.innerHTML=`<b>Compensa: você ganha cerca de ${brl(hj-v)}.</b> ${fica<3?`Mas, se o dinheiro sair da reserva, ela passa a cobrir ${fica.toLocaleString('pt-BR',{maximumFractionDigits:1})} ${fica>=2?'meses':'mês'} de gastos. Primeiro junte 3 meses, ou use uma renda extra.`:'E a sua reserva continua cobrindo mais de 3 meses.'}`};
+    $('#qV').oninput=conta;$('#qI').oninput=conta;conta()});
+}
+/* ---------- quando usar o cartão? ---------- */
+const PERG_CC=[
+  ['Se tivesse que pagar à vista hoje, você compraria?',null,['Espere 24 horas','Se é o parcelamento que torna a compra possível, ela ainda não cabe no seu mês. Volte a pensar nela amanhã.','clock']],
+  ['O dinheiro para pagar tudo já está guardado?',null,['Ainda não é a hora','Junte o valor antes de comprar. Se for uma emergência, use a reserva, que existe para isso.','piggy']],
+  ['É um gasto do dia a dia, como mercado, delivery, posto, farmácia ou roupa?',['Pague no débito ou Pix','É no dia a dia que o cartão mais atrapalha, porque a compra não pesa na hora.','pix'],null],
+  ['Tem desconto para pagar à vista?',['Pague no Pix','O desconto é um ganho certo, e a compra não vira parcela.','pix'],null],
+  ['O cartão traz uma vantagem clara, como contestar uma compra online ou reservar um hotel?',['Pode usar o cartão','Prefira uma vez só. Parcele apenas sem juros, com o valor todo guardado, e lance no app agora.','card'],['Pague no débito ou Pix','Sem uma vantagem clara, o cartão só adia a conta.','pix']]];
+function usarCartaoHTML(){return`<section class="card"><h2>${I('search')} Quando usar o cartão?</h2><p class="muted small">Responda pensando em uma compra. São até 5 perguntas.</p><div id="pcBox" aria-live="polite"></div></section>
+  <div class="grid2"><section class="card"><h2>${I('card')} Quando o cartão ajuda</h2><ul class="lsCc"><li>Compras online: dá para contestar golpe ou produto que não chegou.</li><li>Hotel, aluguel de carro e passagens.</li><li>Assinaturas que você decidiu manter.</li><li>Compra grande e planejada, sem juros e sem desconto à vista, com o valor já guardado.</li></ul></section>
+  <section class="card"><h2>${I('pix')} Quando é melhor débito ou Pix</h2><ul class="lsCc"><li>Mercado, padaria e delivery.</li><li>Posto, farmácia e transporte.</li><li>Roupas, lojas e saídas.</li><li>Tudo o que tem desconto à vista.</li></ul></section></div>`}
+function ligaUsarCartao(){
+  let n=0,fim=null;const box=$('#pcBox');if(!box)return;
+  const desenha=foco=>{
+    box.innerHTML=fim?`<div class="pcR">${I(fim[2])}<div><b>${fim[0]}</b><p>${fim[1]}</p></div></div><button class="ghost" id="pcDe">Pensar em outra compra</button>`
+      :`<p class="small muted" style="margin:0">Pergunta ${n+1} de ${PERG_CC.length}</p><p class="pcP" tabindex="-1">${PERG_CC[n][0]}</p><div class="pcB"><button data-pc="1">Sim</button><button data-pc="2">Não</button>${n?'<button class="link" id="pcVo">Voltar</button>':''}</div>`;
+    box.querySelectorAll('[data-pc]').forEach(b=>b.onclick=()=>{fim=PERG_CC[n][+b.dataset.pc];if(!fim)n++;desenha(true)});
+    if($('#pcVo'))$('#pcVo').onclick=()=>{n--;desenha(true)};
+    if($('#pcDe'))$('#pcDe').onclick=()=>{n=0;fim=null;desenha(true)};
+    const f=foco&&(box.querySelector('.pcP')||$('#pcDe'));if(f)f.focus({preventScroll:true});
+  };desenha();
 }
 
 /* ---------- fechamento ---------- */
@@ -1947,6 +2105,7 @@ function vLinks(){
   $('#main').innerHTML=`<h1 class="pt">Guias e links úteis</h1><p class="muted">Os materiais que serviram de base para o app e serviços oficiais que ajudam a cuidar do dinheiro. Abrem fora do app.</p>
   ${LINKS.map(([h,ic,sub,ls])=>`<section class="card"><h2>${I(ic)} ${h}</h2>${sub?`<p class="small muted" style="margin:-4px 0 8px">${sub}</p>`:''}<div class="lks">${ls.map(l=>lk(l)).join('')}</div></section>`).join('')}
   <section class="card"><h2>${I('list')} Neste app</h2><div class="lks">
+  ${lk(['Largar o cartão','Guia em 5 etapas, com os seus números, para depender menos do cartão.','#cartao:largar','card'],false)}
   ${lk(['Como categorizar','Onde lançar cada gasto, com exemplos e dúvidas comuns.','#guia','tag'],false)}
   ${lk(['Como abrir o app (para compartilhar)','Guia curto para mandar junto com o link: como instalar, entrar e o que o app faz.','https://carteirapessoal.github.io/guia/','link'])}
   </div></section>`;
