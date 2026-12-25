@@ -1780,16 +1780,18 @@ function lerSantanderFaturaPDF(L){
   const num=s=>/^-?[\d.]+,\d{2}$/.test(s=String(s||'').trim())?(s[0]==='-'?-1:1)*+s.replace(/[^\d,]/g,'').replace(',','.'):null;
   const R2=v=>Math.round(v*100)/100,dt=(d,m,y)=>(String(y).length===2?'20'+y:y)+'-'+pad(+m)+'-'+pad(+d);
   // fechamento (fim do período das compras) e vencimento
-  let fim='',venc='';
+  let fim='',venc='',estimado=false;
   L.forEach((l,k)=>{let m;
     if(!fim&&(m=l.t.match(/Esta Fatura (\d{2})\/(\d{2})\/(\d{2,4}) a (\d{2})\/(\d{2})\/(\d{2,4})/)))fim=dt(m[4],m[5],m[6]);
     if(!venc&&/Vencimento/.test(l.t))for(const x of L.slice(k,k+4))if(!venc&&(m=x.t.match(/(\d{2})\/(\d{2})\/(\d{4})/)))venc=dt(m[1],m[2],m[3]);
   });
-  if(!fim&&venc){const d=new Date(venc+'T12:00:00');d.setDate(d.getDate()-7);fim=d.toISOString().slice(0,10)}
+  if(!fim&&venc){const d=new Date(venc+'T12:00:00');d.setDate(d.getDate()-7);fim=d.toISOString().slice(0,10);estimado=true}
   if(!fim)fim=hoje();
-  // a data da fatura vem sem ano: é o ano que deixa a compra (ou a parcela) até o fechamento
+  // a data da fatura vem sem ano: é o ano que deixa a compra até o fechamento. O dia do fechamento muda de um mês para o outro,
+  // então a 2ª parcela em diante (compra + k-1 meses) pode cair alguns dias depois dele; o mesmo vale se o fechamento foi estimado
+  const folga=(()=>{const d=new Date(fim+'T12:00:00');d.setDate(d.getDate()+15);return d.toISOString().slice(0,10)})();
   const quando=(dm,k)=>{const[d,m]=dm.split('/').map(Number);let y=+fim.slice(0,4)+1,iso;
-    do{y--;const ym=addYM(y+'-'+pad(m),(k||1)-1);iso=ym+'-'+pad(Math.min(d,diasNoMes(ym)))}while(iso>fim&&y>+fim.slice(0,4)-3);return iso};
+    do{y--;const ym=addYM(y+'-'+pad(m),(k||1)-1);iso=ym+'-'+pad(Math.min(d,diasNoMes(ym)))}while(iso>(k>1||estimado?folga:fim)&&y>+fim.slice(0,4)-3);return iso};
   // resumo
   const res={};
   L.forEach(l=>{const v=l.itens.map(i=>num(i.s)).filter(x=>x!==null),t=semAc(l.t);
