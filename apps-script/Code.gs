@@ -25,8 +25,8 @@ const ABAS = {
 const CAB = {
   config: ['Campo', 'Valor'],
   cats: ['ID', 'Categoria', '% da margem livre', 'Tipo'],
-  fixos: ['ID', 'Conta', 'Valor', 'No cartão'],
-  lanc: ['ID', 'Data', 'Tipo', 'Descrição', 'Valor', 'Categoria', 'Pagamento', 'Parcela', 'Grupo', 'Motivo do cartão', 'Emergência', 'Para reserva', 'Para sazonais', 'Livre para gastar', 'A conferir', 'Código do banco'],
+  fixos: ['ID', 'Conta', 'Valor', 'No cartão', 'Nome no banco'],
+  lanc: ['ID', 'Data', 'Tipo', 'Descrição', 'Valor', 'Categoria', 'Pagamento', 'Parcela', 'Grupo', 'Motivo do cartão', 'Emergência', 'Para reserva', 'Para sazonais', 'Livre para gastar', 'A conferir', 'Código do banco', 'Diferença da conta fixa', 'Total da conta fixa'],
   renda: ['A partir de (mês)', 'Salário base líquido'],
   log: ['Data da alteração', 'Antes', 'Depois', 'A partir de (mês)', 'Motivo'],
   obj: ['ID', 'Objetivo', 'Valor', 'Prazo (mês)', 'Já guardado'],
@@ -153,7 +153,8 @@ function aba(k) {
       sh.getRange('B:B').setNumberFormat('dd/MM/yyyy');
       sh.getRange('E:E').setNumberFormat('R$ #,##0.00');
       sh.getRange('H:H').setNumberFormat('@');
-      sh.getRange('P:P').setNumberFormat('@');
+      sh.getRange('P:Q').setNumberFormat('@');
+      sh.getRange('R:R').setNumberFormat('R$ #,##0.00');
       sh.hideColumns(1); sh.hideColumns(9); sh.hideColumns(16);
     }
     if (k === 'fixos') sh.getRange('C:C').setNumberFormat('R$ #,##0.00');
@@ -169,11 +170,13 @@ function aba(k) {
     if (k === 'renda') { sh.getRange('A:A').setNumberFormat('@'); sh.getRange('B:B').setNumberFormat('R$ #,##0.00'); }
   } else if (sh.getLastColumn() < CAB[k].length) {
     // planilha criada por uma versão anterior: acrescenta as colunas novas
+    if (sh.getMaxColumns() < CAB[k].length) sh.insertColumnsAfter(sh.getMaxColumns(), CAB[k].length - sh.getMaxColumns());
     sh.getRange(1, 1, 1, CAB[k].length).setValues([CAB[k]]).setFontWeight('bold').setBackground('#0d0f11').setFontColor('#ffffff');
     if (k === 'lanc') {
       sh.getRange('L:N').setNumberFormat('R$ #,##0.00');
       // código único da transação no banco (OFX): texto, escondido
-      sh.getRange('P:P').setNumberFormat('@'); sh.hideColumns(16);
+      sh.getRange('P:Q').setNumberFormat('@'); sh.hideColumns(16);
+      sh.getRange('R:R').setNumberFormat('R$ #,##0.00');
     }
   }
   return sh;
@@ -193,7 +196,7 @@ function carregar() {
   const cfg = {};
   linhas('config').forEach(([k, v]) => { cfg[String(k).trim()] = v; });
   const TC = inv(TIPO_CAT), cats = linhas('cats').filter(r => String(r[1]).trim()).map((r, i) => ({ id: String(r[0] || 'c' + i), nome: String(r[1]).trim(), pct: numero(r[2]), tipo: TC[String(r[3]).trim()] || undefined }));
-  const fixos = linhas('fixos').filter(r => String(r[1]).trim()).map((r, i) => ({ id: String(r[0] || 'f' + i), nome: String(r[1]).trim(), valor: numero(r[2]), cartao: sim(r[3]) }));
+  const fixos = linhas('fixos').filter(r => String(r[1]).trim()).map((r, i) => ({ id: String(r[0] || 'f' + i), nome: String(r[1]).trim(), valor: numero(r[2]), cartao: sim(r[3]), alias: String(r[4]).split(';').map(s => s.trim()).filter(Boolean) }));
   const fech = {};
   linhas('fech').forEach(r => {
     const m = mesDe(r[0]); if (!/^\d{4}-\d{2}$/.test(m)) return;
@@ -214,7 +217,8 @@ function carregar() {
       split: /^(r|contra)/i.test(String(r[2])) && (r[11] !== '' || r[12] !== '' || r[13] !== '') ? { res: numero(r[11]), saz: numero(r[12]), liv: numero(r[13]) } : undefined,
       parc: parc && r[8] ? { g: String(r[8]), i: +parc[1], n: +parc[2] } : undefined,
       conf: sim(r[14]) || undefined,
-      ref: String(r[15] || '') || undefined
+      ref: String(r[15] || '') || undefined,
+      fixa: String(r[16]).trim() || undefined, total: numero(r[17]) || undefined
     });
   });
   if (mudouId) sh.getRange(2, 1, L.length, 1).setValues(L.map(r => [r[0]]));
@@ -268,7 +272,7 @@ function salvarPerfil(p) {
     reescrever('esp', (p.espera || []).map(e => [e.id, new Date(e.em), e.desc, e.valor, e.cat || '']));
     reescrever('log', (p.baseLog || []).map(x => [new Date(x.em), x.antes == null ? '' : x.antes, x.depois == null ? '' : x.depois, x.desde, x.motivo || '']));
     reescrever('renda', (p.rendas || []).map(r => [r.desde === '0000-00' ? 'Início' : r.desde, r.valor]));
-    reescrever('fixos', p.fixos.map(f => [f.id, f.nome, f.valor, f.cartao ? 'Sim' : 'Não']));
+    reescrever('fixos', p.fixos.map(f => [f.id, f.nome, f.valor, f.cartao ? 'Sim' : 'Não', (f.alias || []).join('; ')]));
     const cats = Object.fromEntries(p.cats.map(c => [c.id, c.nome]));
     reescrever('fech', Object.keys(p.fech || {}).sort().map(m => {
       const f = p.fech[m];
@@ -295,7 +299,8 @@ function linhaLanc_(i) {
     i.tipo === 'd' && i.forma === 'cc' ? (MOT_CC[i.motcc] || '') : '', i.emerg ? 'Sim' : '',
     i.split ? i.split.res : '', i.split ? i.split.saz : '', i.split ? i.split.liv : '',
     i.conf ? 'Sim' : '',
-    i.ref || ''
+    i.ref || '',
+    i.fixa || '', i.fixa ? i.total || '' : ''
   ];
 }
 // edição de lançamentos (e "a conferir" marcado como certo): reescreve a linha de mesmo ID
