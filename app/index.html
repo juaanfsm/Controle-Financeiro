@@ -486,6 +486,7 @@ a.strip small{grid-column:1/3}
 .lcc+p{margin-top:10px}.gcE[open]>summary h2 .ic{transform:none}.gcE>summary h2 .gn{flex:0 0 28px;height:28px;border-radius:50%;background:var(--track);display:grid;place-items:center;font-size:14px}.gcE.ok>summary h2 .gn{background:#2f9e5b}.gcE.ok>summary h2 .gn .ic{color:#fff;width:17px;height:17px}.gcE:not([open]){padding-top:14px;padding-bottom:14px}.gcE p>.ic{width:16px;height:16px;vertical-align:-3px}
 .fxP{flex:1 1 100%;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:8px 12px;align-items:end;background:var(--track);border-radius:12px;padding:10px 12px}.fxP label{margin:0;min-width:0}.fxP select{width:100%;margin-top:4px}.fxP button{justify-content:center;min-height:44px;background:var(--panel)}
 .impS{flex:1 1 160px;max-width:220px;min-height:40px;padding:4px 8px}.fxP .impS{max-width:none;min-height:44px}
+.pgL{display:grid;gap:8px}.pgL h3{margin:0;font-size:14px}.pgFx{justify-content:space-between;text-align:left;gap:12px;min-height:56px;width:100%}.pgFx span{min-width:0;overflow-wrap:anywhere}.pgFx small{display:block;color:var(--mute);font-weight:400}.pgFx>b{flex:none}
 .fxQ{display:grid;gap:8px}.fxQ .chk,.fxQ p{margin:0}.link.fxL{padding:0;min-height:32px;font-size:13px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .conta{margin:0 0 12px}.conta summary{cursor:pointer;font-size:14px;color:var(--mute);text-decoration:underline;min-height:36px;display:flex;align-items:center}
@@ -577,8 +578,8 @@ aside nav .ns a.on{background:transparent;box-shadow:none}
 
 <div id="rapido" class="sheet hide" role="dialog" aria-modal="true" aria-label="Lançar agora"><div class="in"></div></div>
 <div id="toast" class="toast hide" role="status"></div>
-<script src="config.js?v=8f98b3652a"></script>
-<script src="google.js?v=8f98b3652a"></script>
+<script src="config.js?v=8eeac3c9fd"></script>
+<script src="google.js?v=8eeac3c9fd"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -654,7 +655,10 @@ async function boot(){
     d.itens.forEach(i=>{i.cat=i.tipo==='r'?'':(porNome[String(i.catNome||'').trim().toLowerCase()]||'outros');delete i.catNome;if(!i.parc)delete i.parc;if(!i.motcc)delete i.motcc;if(!i.conf)delete i.conf;if(!i.fixa){delete i.fixa;delete i.total}guardaItem(i)});
     if(!p.nome)S.pid=null;
     S.mode='planilha';
-    if(p._novas){delete p._novas;if(p.nome)salvaPerfil()}
+    const novas=p._novas;delete p._novas;
+    const consertou=p.nome&&(+p.fixasV||0)<1?consertaFixas():0,falta=(+p.fixasV||0)<1;p.fixasV=1;
+    if(p.nome&&(novas||falta))salvaPerfil();
+    if(consertou)setTimeout(()=>toast(`${consertou} ${consertou>1?'pagamentos de contas fixas estavam contados':'pagamento de conta fixa estava contado'} pelo valor inteiro. Agora entra só a diferença.`),900);
     if(CF.querLancar()&&S.pid)setTimeout(()=>abrirRapido(),0);
     render();
   }catch(e){clearTimeout(demora);
@@ -673,8 +677,36 @@ function addItens(l){l.forEach(guardaItem);gravar('adicionar',l.map(i=>({...i,ca
 // o lançamento da diferença guarda fixa (nome da conta) e total (quanto a conta custou de verdade)
 const nomeDif=f=>f.nome.slice(0,66)+' (diferença)';
 // quanto do valor cadastrado já foi usado por outros pagamentos da mesma conta no mês
-function usadoFixa(f,ym){return R(Math.min(+f.valor||0,itens(ym).filter(i=>i.fixa===f.nome&&i.total>0).reduce((a,i)=>a+Math.max(0,i.total-i.valor),0)))}
+function usadoFixa(f,ym,menos){return R(Math.min(+f.valor||0,itens(ym).filter(i=>i.fixa===f.nome&&i.total>0&&i.id!==menos).reduce((a,i)=>a+Math.max(0,i.total-i.valor),0)))}
 function difFixa(f,ym,total){const usado=usadoFixa(f,ym);return{usado,dif:R(Math.max(0,total-((+f.valor||0)-usado)))}}
+// lançamento que já existe: de um pagamento de v, quanto o valor cadastrado cobre e quanto entra a mais.
+// Se a conta e o mês são os mesmos e o valor cadastrado já tinha acabado, a parte coberta continua a de antes (o resto pode ter ido para um pagamento que não está no app)
+function cobreFixa(it,nome,ym,v,denovo){
+  const f=P().fixos.find(x=>x.nome===nome),cob0=it.fixa===nome?R(Math.max(0,(+it.total||0)-it.valor)):0,mesmo=!denovo&&it.fixa===nome&&it.data.slice(0,7)===ym;
+  const usado=f?usadoFixa(f,ym,it.id):0,livre=mesmo&&(!f||it.valor>0||v===it.total)?cob0:f?R((+f.valor||0)-usado):0,cob=R(Math.min(livre,v));
+  return{f,usado,cob,dif:R(v-cob)};
+}
+// pagamento que saiu da conta e do mês (excluído, desligado ou mudado): o valor cadastrado que ele usava passa para os outros. Devolve só os que mudam
+function repassaFixa(nome,ym,sobra,menos){
+  const muda=[];itens(ym).filter(i=>i.fixa===nome&&i.valor>0&&!menos.has(i.id)).sort((a,b)=>a.data.localeCompare(b.data)).forEach(i=>{const k=R(Math.min(sobra,i.valor));if(k>0){sobra=R(sobra-k);muda.push({...i,valor:R(i.valor-k)})}});
+  return muda;
+}
+// uma vez só: a primeira versão da tela de edição guardava o pagamento inteiro como se fosse a diferença (total = valor + cadastrado).
+// Diferença do tamanho da própria conta, nesse formato, é esse erro
+function consertaFixas(){
+  const p=P(),ruim=todosItens().filter(i=>{const f=i.fixa&&!i.parc&&p.fixos.find(x=>x.nome===i.fixa);return f&&f.valor>0&&i.valor>=f.valor&&R(i.valor+(+f.valor))===R(i.total)&&!/\(diferença\)$/.test(i.desc)}).sort((a,b)=>a.data.localeCompare(b.data));
+  if(!ruim.length)return 0;
+  const usado={};todosItens().filter(i=>i.fixa&&!ruim.includes(i)).forEach(i=>{const k=i.fixa+i.data.slice(0,7);usado[k]=R((usado[k]||0)+Math.max(0,i.total-i.valor))});
+  atualizaItens(ruim.map(i=>{const f=p.fixos.find(x=>x.nome===i.fixa),k=i.fixa+i.data.slice(0,7),cob=R(Math.min(i.valor,Math.max(0,f.valor-(usado[k]||0))));usado[k]=R((usado[k]||0)+cob);return{...i,total:i.valor,valor:R(i.valor-cob)}}));
+  ruim.forEach(i=>aprendeFixa(i.desc,p.fixos.find(x=>x.nome===i.fixa).id));
+  return ruim.length;
+}
+// depois de excluir: acerta os outros pagamentos da mesma conta e devolve como eles eram, para o Desfazer
+function acertaFixas(fora){
+  const antes=[],set=new Set(fora.map(i=>i.id));
+  fora.filter(i=>i.fixa&&i.total>i.valor).forEach(x=>{const m=repassaFixa(x.fixa,x.data.slice(0,7),R(x.total-x.valor),set);if(!m.length)return;const ids=new Set(m.map(i=>i.id));todosItens().filter(i=>ids.has(i.id)&&!antes.some(a=>a.id===i.id)).forEach(i=>antes.push(i));atualizaItens(m)});
+  return antes;
+}
 function catFixa(f,desc){const ja=todosItens().filter(i=>i.fixa===f.nome&&P().cats.some(c=>c.id===i.cat)).sort((a,b)=>b.data.localeCompare(a.data))[0];if(ja)return ja.cat;const c=sugereCat(f.nome);return c==='outros'&&desc?sugereCat(desc):c}
 function mesesDoPerfil(){return Object.values(S.months).filter(m=>m.pid===S.pid).map(m=>m.ym).sort()}
 function rendaDo(ym){const p=P(),h=(p.rendas||[]).filter(r=>r.desde<=ym).sort((a,b)=>a.desde<b.desde?-1:1);return h.length?+h[h.length-1].valor||0:+p.renda||0}
@@ -989,7 +1021,7 @@ function vLanc(){
   const tab=S.lTab||'d',desp=L.filter(i=>!ENTRA(i.tipo)),rec=L.filter(i=>ENTRA(i.tipo));
   const totD=R(desp.reduce((a,i)=>a+i.valor,0)),totR=R(rec.reduce((a,i)=>a+i.valor,0));
   const diaNome=d=>{const[y,m,dd]=d.split('-').map(Number);return cap(new Date(y,m-1,dd).toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'}))+(q||fc?' de '+y:'')};
-  const meta=i=>i.tipo==='c'?(i.split?`Contracheque · extra ${brl(i.split.res+i.split.saz+i.split.liv)}: guardar ${brl(i.split.res+i.split.saz)}, livre ${brl(i.split.liv)}`:(i.valor<rendaDo(i.data.slice(0,7))?`Contracheque · ${brl(rendaDo(i.data.slice(0,7))-i.valor)} abaixo da base`:'Contracheque')):i.tipo==='r'?(i.split?`Renda extra · guardar ${brl(i.split.res+i.split.saz)} · livre ${brl(i.split.liv)}`:'Renda extra'):esc(catNome(i.cat))+' · '+(FORMAS[i.forma]||'')+(i.forma==='cc'&&i.motcc?' · '+esc(MOT_CC[i.motcc]||''):'')+(i.fixa?` · ${esc(i.fixa)} veio ${brl(i.total)}`:'');
+  const meta=i=>i.tipo==='c'?(i.split?`Contracheque · extra ${brl(i.split.res+i.split.saz+i.split.liv)}: guardar ${brl(i.split.res+i.split.saz)}, livre ${brl(i.split.liv)}`:(i.valor<rendaDo(i.data.slice(0,7))?`Contracheque · ${brl(rendaDo(i.data.slice(0,7))-i.valor)} abaixo da base`:'Contracheque')):i.tipo==='r'?(i.split?`Renda extra · guardar ${brl(i.split.res+i.split.saz)} · livre ${brl(i.split.liv)}`:'Renda extra'):esc(catNome(i.cat))+' · '+(FORMAS[i.forma]||'')+(i.forma==='cc'&&i.motcc?' · '+esc(MOT_CC[i.motcc]||''):'')+(i.fixa?` · ${esc(i.fixa)} veio ${brl(i.total)}${i.valor?'':', já descontado todo mês'}`:'');
   const listaHTML=t=>{const l=t==='d'?desp:rec,dias={};l.forEach(i=>(dias[i.data]=dias[i.data]||[]).push(i));
     return (l.length?Object.keys(dias).sort().reverse().map(d=>`<div class="dia"><span>${esc(diaNome(d))}</span><span>${t==='r'?'+ ':''}${brl(dias[d].reduce((a,i)=>a+i.valor,0))}</span></div>`+dias[d].map(i=>`<div class="item${sm&&sm.has(i.id)?' sel':''}"${sm?` data-sel="${esc(i.id)}"`:''}>${sm?`<label class="selc"><input type="checkbox" ${sm.has(i.id)?'checked':''} aria-label="Selecionar ${esc(i.desc)}"></label>`:`<span class="ico">${ENTRA(i.tipo)?I(i.tipo==='c'?'bank':'in'):icCat(i.cat)}</span>`}<div class="gr" role="button" tabindex="0" data-it="${esc(i.id)}" aria-label="${sm?'Selecionar':'Editar'} ${esc(i.desc)}"><b>${esc(i.desc)}</b>${i.emerg?'<span class="tag red">emergência</span>':''}${i.conf&&!fc?'<span class="tag conf">a conferir</span>':''}<small>${meta(i)}</small></div><span class="val ${ENTRA(i.tipo)?'pos':''}">${ENTRA(i.tipo)?'+ ':''}${brl(i.valor)}</span>${fc&&!sm?`<button class="rb ok" data-ok="${esc(i.id)}" aria-label="${esc(i.desc)} está certo" title="Está certo">${I('check')}</button>`:''}<button class="rb del" ${fc||sm?'hidden':''} data-del="${esc(i.id)}" data-ym="${esc(i.data.slice(0,7))}" aria-label="${i.parc?'Excluir todas as parcelas de ':'Excluir '}${esc(i.desc)}" title="${i.parc?'Excluir parcelas':'Excluir'}">${I('trash')}</button></div>`).join('')).join(''):`<p class="muted">${fc?'Nada a conferir aqui.':q?'Nada encontrado.':t==='d'?'Nenhuma despesa neste mês ainda.':'Nenhuma receita neste mês ainda. Lance o contracheque quando ele cair.'}</p>`)
     +(t==='d'&&!q&&!fc?`<h3 style="margin-top:18px">Contas fixas (entram sozinhas todo mês)</h3>${p.fixos.length?p.fixos.map(f=>`<div class="item"><span class="ico">${I('cal')}</span><div class="gr"><b>${esc(f.nome)}</b><small>${f.cartao?'No cartão':'Todo mês'}${(d=>d?` · mais ${brl(d)} neste mês`:'')(R(c.desp.filter(i=>i.fixa===f.nome).reduce((a,i)=>a+i.valor,0)))}</small>${sm?'':`<button class="link fxL" data-fxl="${esc(f.id)}" aria-label="${esc(f.nome)} veio maior">Veio maior?</button>`}</div><span class="val">${brl(f.valor)}</span></div>`).join(''):'<p class="muted small">Nenhuma cadastrada.</p>'}<p class="small"><a href="#metas">Editar contas fixas</a></p>`:'')};
@@ -1023,7 +1055,7 @@ function vLanc(){
     const t=$('#lSelTodos');t.textContent=todos?'Desmarcar todos':'Marcar todos';t.disabled=!vis.length;
     const d=$('#lSelDel');delete d.dataset.conf;d.innerHTML=I('trash')+(n?` Excluir ${n}`:' Excluir');d.disabled=!n};
   const ligaLista=()=>{
-    document.querySelectorAll('[data-fxl]').forEach(b=>b.onclick=()=>abrirRapidoFixa(b.dataset.fxl));
+    document.querySelectorAll('[data-fxl]').forEach(b=>b.onclick=()=>veioMaior(b.dataset.fxl));
     if(sm){document.querySelectorAll('#lLista [data-sel]').forEach(r=>{const id=r.dataset.sel,cb=r.querySelector('.selc input'),g=r.querySelector('[data-it]'),marca=v=>{v?sm.add(id):sm.delete(id);cb.checked=v;r.classList.toggle('sel',v);barraSel()};
       cb.onchange=()=>marca(cb.checked);r.onclick=e=>{if(!e.target.closest('.selc'))marca(!sm.has(id))};g.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();marca(!sm.has(id))}}});barraSel();return}
     document.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{if(b.dataset.ym)S.ym=b.dataset.ym;excluir(b.dataset.del)});
@@ -1109,6 +1141,20 @@ function ligaFixaRap(Q,id){
   if(!f){if(auto)Q.desc='';if(Q.mot==='nd')Q.mot='comod';return}
   if(!Q.desc||auto)Q.desc=Q.descAuto=nomeDif(f);
   Q.cat=catFixa(f);Q.parc=1;Q.forma=f.cartao?'cc':Q.forma==='cc'?'pix':Q.forma;Q.mot='nd';
+}
+// "Veio maior?": se o pagamento já está no app, usa ele em vez de lançar outro e contar duas vezes
+function veioMaior(id){
+  const p=P(),f=p.fixos.find(x=>x.id===id),v=+f.valor||0,L=itens(S.ym).filter(i=>i.tipo==='d'&&!i.parc),
+    lig=L.filter(i=>i.fixa===f.nome),outros=L.filter(i=>!i.fixa&&(achaFixa(i.desc)===f||i.valor>=v*.7&&i.valor<=v*3)).sort((a,b)=>(achaFixa(b.desc)===f)-(achaFixa(a.desc)===f)||Math.abs(a.valor-v)-Math.abs(b.valor-v)).slice(0,6);
+  if(!lig.length&&!outros.length){abrirRapidoFixa(id);return}
+  const lin=i=>`<button type="button" class="ghost pgFx" data-pg="${esc(i.id)}"><span><b>${esc(i.desc)}</b><small>${dataBR(i.data)}${i.fixa?` · ${i.valor?brl(i.valor)+' a mais':'nada a mais'}`:''}</small></span><b>${brl(i.fixa?i.total:i.valor)}</b></button>`;
+  const sh=abrirFolha(`<div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">${esc(f.nome)} veio maior</h2><button class="link" data-fx>Fechar</button></div>
+  <p class="small muted" style="margin:0">Cadastrada por ${brl(v)}. Se o pagamento já está no app, toque nele e o app calcula a diferença.</p>
+  ${lig.length?`<div class="pgL"><h3>Já ligado a esta conta em ${esc(nomeMes(S.ym))}</h3>${lig.map(lin).join('')}</div>`:''}
+  ${outros.length?`<div class="pgL"><h3>Pode ser um destes</h3>${outros.map(lin).join('')}</div>`:''}
+  <button type="button" id="pgNovo" class="ghost" style="min-height:50px;justify-content:center">${I('plus')} ${lig.length?'Lançar outro pagamento':'Não está no app: lançar agora'}</button>`);
+  sh.querySelectorAll('[data-pg]').forEach(b=>b.onclick=()=>abrirEditar(b.dataset.pg,f.nome));
+  $('#pgNovo').onclick=()=>{fecharFolha();abrirRapidoFixa(id)};
 }
 function abrirRapidoFixa(id){
   const Q=S.hot.rap={tipo:'d',valor:'',desc:'',cat:'outros',forma:'pix',parc:1,mot:'comod',emerg:false,fxOn:true};
@@ -1203,7 +1249,7 @@ function atualizaItens(l){
   l.forEach(guardaItem);
   gravar('atualizar',l.map(i=>({...i,catNome:i.tipo==='r'?'':nomeCat(i.cat)})));
 }
-function abrirEditar(id){
+function abrirEditar(id,conta){
   const p=P(),it=todosItens().find(i=>i.id===id);if(!it)return;
   const parc=!!it.parc,s0=it.split,tot0=s0?(+s0.res||0)+(+s0.saz||0)+(+s0.liv||0):0,ps0=tot0>0?(+s0.saz||0)/tot0*100:0,gu0=tot0>0?Math.round(((+s0.res||0)+(+s0.saz||0))/tot0*100):80,op=(o,v)=>Object.entries(o).map(([k,n])=>`<option value="${esc(k)}" ${k===v?'selected':''}>${esc(n)}</option>`).join('');
   const sh=abrirFolha(`<div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">Editar lançamento</h2><button class="link" data-fx>Fechar</button></div>
@@ -1212,17 +1258,20 @@ function abrirEditar(id){
   ${parc?`<p class="small muted" style="margin:0">Compra parcelada em ${it.parc.n}x (esta é a ${it.parc.i}ª). Nome, valor e categoria valem para todas as parcelas. Para mudar a data ou o número de parcelas, exclua e lance de novo.</p>
   <div class="fgrid" style="margin:0"><label>Descrição<input id="eDesc" maxlength="70" value="${esc(it.desc.replace(/\s*\(\d+\/\d+\)$/,''))}" required></label><label>Valor de cada parcela (R$)<input id="eValor" inputmode="decimal" value="${esc(fmtIn(it.valor))}" required></label></div>`:`
   <label>Tipo<select id="eTipo">${op({d:'Gasto',c:'Contracheque',r:'Renda extra'},it.tipo)}</select></label>
-  <div class="fgrid" style="margin:0"><label>Data<input type="date" id="eData" value="${esc(it.data)}" required></label><label>Valor (R$)<input id="eValor" inputmode="decimal" value="${esc(fmtIn(it.valor))}" required></label></div>
+  <div class="fgrid" style="margin:0"><label>Data<input type="date" id="eData" value="${esc(it.data)}" required></label><label><span id="eValorT">Valor (R$)</span><input id="eValor" inputmode="decimal" value="${esc(fmtIn(it.fixa?it.total||it.valor:it.valor))}" required></label></div>
   <label>Descrição<input id="eDesc" maxlength="80" value="${esc(it.desc)}" required></label>
   <label id="eGuW">${it.tipo==='c'?'Quanto guardar do extra (%)':'Quanto guardar desta renda (%)'}<input id="eGu" type="number" min="0" max="100" step="5" value="${gu0}"></label>`}
   <div id="eDesp" style="display:grid;gap:12px"><div class="fgrid" style="margin:0"><label>Categoria<select id="eCat">${op(Object.fromEntries(p.cats.map(c=>[c.id,c.nome])),it.cat||'outros')}${optNovaCat()}</select></label>${parc?'':`<label>Como pagou<select id="eForma">${op(FORMAS,it.forma||'pix')}</select></label>`}</div>
   ${parc&&it.forma!=='cc'?'':`<label id="eMotW">Por que no cartão?<select id="eMot">${op(MOT_CC,it.motcc||'nd')}</select></label>`}
-  ${!parc&&(p.fixos.length||it.fixa)?`<label>É a diferença de uma conta fixa?<select id="eFx"><option value="">Não</option>${[...new Set([...(it.fixa?[it.fixa]:[]),...p.fixos.map(f=>f.nome)])].map(n=>`<option value="${esc(n)}" ${n===it.fixa?'selected':''}>${esc(n)}</option>`).join('')}</select></label><p class="small muted" id="eFxD" style="margin:-4px 0 0">No valor, deixe só o que veio a mais. O valor cadastrado já é descontado todo mês.</p>`:''}
+  ${!parc&&(p.fixos.length||it.fixa)?`<label>É pagamento de uma conta fixa?<select id="eFx"><option value="">Não</option>${[...new Set([...(it.fixa?[it.fixa]:[]),...p.fixos.map(f=>f.nome)])].map(n=>`<option value="${esc(n)}" ${n===it.fixa?'selected':''}>${esc(n)}</option>`).join('')}</select></label><p class="small" id="eFxD" role="status" style="margin:-4px 0 0"></p>`:''}
   <label class="chk"><input type="checkbox" id="eEm" ${it.emerg?'checked':''}> Foi uma emergência ou imprevisto</label></div>
   <p class="small neg" id="eErr" style="margin:0" hidden></p>
   <div style="display:flex;gap:10px;flex-wrap:wrap"><button id="eOk" style="flex:1 1 160px;min-height:50px;justify-content:center">${I('check')} Salvar</button>${it.conf?`<button type="button" class="ghost" id="eConf" style="flex:1 1 120px;justify-content:center">Está certo</button>`:''}<button type="button" class="ghost" id="eDel" style="justify-content:center">${I('trash')} Excluir</button></div></form>`);
-  const sync=()=>{const t=$('#eTipo')?$('#eTipo').value:'d';$('#eDesp').hidden=t!=='d';if($('#eGuW')){$('#eGuW').hidden=t==='d';$('#eGuW').firstChild.textContent=t==='c'?'Quanto guardar do extra (%)':'Quanto guardar desta renda (%)'}if($('#eMotW'))$('#eMotW').hidden=($('#eForma')?$('#eForma').value:it.forma)!=='cc';if($('#eFx'))$('#eFxD').hidden=!$('#eFx').value};
-  sh.querySelectorAll('#eTipo,#eForma,#eFx').forEach(x=>x.onchange=sync);sync();ligaNovaCat($('#eCat'));
+  const sync=()=>{const t=$('#eTipo')?$('#eTipo').value:'d';$('#eDesp').hidden=t!=='d';if($('#eGuW')){$('#eGuW').hidden=t==='d';$('#eGuW').firstChild.textContent=t==='c'?'Quanto guardar do extra (%)':'Quanto guardar desta renda (%)'}if($('#eMotW'))$('#eMotW').hidden=($('#eForma')?$('#eForma').value:it.forma)!=='cc';if($('#eFx')){const n=t==='d'?$('#eFx').value:'';$('#eFxD').hidden=!n;$('#eValorT').textContent=n?'Valor total que veio (R$)':'Valor (R$)';if(n)$('#eFxD').innerHTML=dicaFx(n)}};
+  let fxMudou=false;
+  const dicaFx=n=>{const v=num($('#eValor').value),ym=($('#eData').value||it.data).slice(0,7),{f,usado,cob,dif}=cobreFixa(it,n,ym,v,fxMudou);
+    return `${f?`${esc(n)} está cadastrada por ${brl(f.valor)}, e o app já desconta esse valor todo mês. `:''}${usado>0?`Outro pagamento de ${esc(nomeMes(ym))} já usou ${brl(usado)} dele. `:''}${!v?'':dif?`Neste lançamento, ${cob?'entra só a diferença':'entra o valor inteiro'}: <b>${brl(dif)}</b>.`:'Este pagamento já está coberto: <b>nada entra a mais</b>.'}`};
+  sh.querySelectorAll('#eTipo,#eForma,#eData').forEach(x=>x.onchange=sync);if($('#eFx')){$('#eFx').onchange=()=>{fxMudou=true;sync()};$('#eValor').addEventListener('input',sync);if(conta&&conta!==it.fixa){$('#eFx').value=conta;fxMudou=true}}sync();if(conta&&$('#eFx'))setTimeout(()=>$('#eFx').scrollIntoView({block:'center'}),60);ligaNovaCat($('#eCat'));
   const fim=(novos,msg)=>{atualizaItens(novos);fecharFolha();vibra();
     const t=()=>toast(msg,'Desfazer',()=>{atualizaItens(antes);render()});
     // na lista "a conferir" o lançamento conferido sai da lista com animação; fora dela, o ícone gira verde
@@ -1240,15 +1289,22 @@ function abrirEditar(id){
     const n={...it,tipo,data,valor:R(v),desc};delete n.conf;
     if(tipo==='d'){n.cat=$('#eCat').value;n.forma=$('#eForma').value;delete n.split;if(n.forma==='cc')n.motcc=$('#eMot').value;else delete n.motcc;if($('#eEm').checked)n.emerg=true;else delete n.emerg;
       const fx=$('#eFx')?$('#eFx').value:'';if(!fx){delete n.fixa;delete n.total}
-      else if(fx===it.fixa)n.total=R((+it.total||0)+n.valor-it.valor);
-      else{n.fixa=fx;n.total=R(n.valor+(+p.fixos.find(f=>f.nome===fx).valor||0))}}
+      // o campo traz o total que veio; o gasto do mês é só o que passou do valor cadastrado
+      else{n.valor=cobreFixa(it,fx,data.slice(0,7),n.valor,fxMudou).dif;n.fixa=fx;n.total=R(v)}
+      // importado: o app lembra o nome que veio do banco nas próximas importações
+      const f=p.fixos.find(x=>x.nome===fx);if(fxMudou&&(fx||it.fixa)&&(it.conf||it.ref))aprendeFixa(it.desc,f?f.id:'')}
     else{n.cat='';n.forma='pix';delete n.motcc;delete n.emerg;delete n.fixa;delete n.total;
       // quanto guardar: o que a pessoa escolheu agora; a parte das despesas do ano continua a mesma enquanto couber
       const g=Math.min(100,Math.max(0,+$('#eGu').value||0)),ps=Math.min(ps0,g),pr=g-ps;
       if(tipo==='r')n.split=splitDe(n.valor,pr,ps);else{const x=R(n.valor-rendaDo(data.slice(0,7)));if(x>0)n.split=splitDe(x,pr,ps);else delete n.split}}
-    fim([n],'Lançamento atualizado.');
+    // o valor cadastrado que este pagamento deixou de usar passa para os outros pagamentos da mesma conta no mês
+    let outros=[];
+    if(it.fixa){const ym0=it.data.slice(0,7),mesma=n.fixa===it.fixa&&data.slice(0,7)===ym0,sobra=R(it.total-it.valor-(mesma?n.total-n.valor:0));
+      if(sobra>0)outros=repassaFixa(it.fixa,ym0,sobra,new Set([it.id]))}
+    const ids=new Set(outros.map(i=>i.id));antes=[it,...todosItens().filter(i=>ids.has(i.id))];
+    fim([n,...outros],n.fixa?(n.valor?`${n.fixa}: entram ${brl(n.valor)} a mais no mês.`:`${n.fixa}: já descontada, nada entra a mais.`):'Lançamento atualizado.');
   };
-  if($('#eConf'))$('#eConf').onclick=()=>{const n={...it};delete n.conf;fim([n],'Conferido.')};
+  if($('#eConf'))$('#eConf').onclick=()=>{if(fxMudou&&$('#eFx').value!==(it.fixa||'')){$('#eF').requestSubmit();return}const n={...it};delete n.conf;fim([n],'Conferido.')};
   $('#eDel').onclick=()=>{fecharFolha();S.ym=it.data.slice(0,7);excluir(it.id)};
 }
 /* ---------- editar um item já criado (objetivo, despesa do ano, dívida, patrimônio) numa folha ---------- */
@@ -1309,18 +1365,18 @@ function realcaLinha(id){if(reduz())return;const r=itemDe(id),ic=r&&r.querySelec
 function excluirVarios(ids){
   const tudo=todosItens(),set=new Set(ids),gs=new Set(tudo.filter(i=>set.has(i.id)&&i.parc).map(i=>i.parc.g));
   const fora=removeItens(tudo.filter(i=>set.has(i.id)||i.parc&&gs.has(i.parc.g)).map(i=>i.id));
-  S.lSel=null;render();if(!fora.length)return;vibra();
+  const irmaos=acertaFixas(fora.map(x=>x[1]));S.lSel=null;render();if(!fora.length)return;vibra();
   toast(`${fora.length} ${fora.length>1?'lançamentos excluídos':'lançamento excluído'}.`,'Desfazer',()=>{
     if(typeof addItens==='function')addItens(fora.map(x=>x[1]));else{const por={};fora.forEach(([ym,i])=>(por[ym]=por[ym]||[]).push(i));for(const[ym,l]of Object.entries(por))salvaMes(ym,[...itens(ym),...l])}
-    render()});
+    if(irmaos.length)atualizaItens(irmaos);render()});
 }
 function removeItens(ids){const set=new Set(ids),fora=[];for(const m of Object.values(S.months)){if(m.pid!==S.pid)continue;const fica=m.itens.filter(i=>!set.has(i.id));if(fica.length!==m.itens.length){m.itens.filter(i=>set.has(i.id)).forEach(i=>fora.push([m.ym,i]));m.itens=fica}}if(fora.length)gravar('excluir',fora.map(x=>x[1].id));return fora}
 function excluir(id){
   const it=itens(S.ym).find(i=>i.id===id);if(!it)return;
   const removidos=[];
   for(const m of Object.values(S.months)){if(m.pid!==S.pid)continue;const fica=m.itens.filter(i=>it.parc?!(i.parc&&i.parc.g===it.parc.g):i.id!==id);if(fica.length!==m.itens.length){m.itens.filter(i=>!fica.includes(i)).forEach(i=>removidos.push(i));m.itens=fica}}
-  gravar('excluir',removidos.map(i=>i.id));render();
-  toast(removidos.length>1?`${removidos.length} parcelas excluídas.`:'Lançamento excluído.','Desfazer',()=>{addItens(removidos);render()});
+  gravar('excluir',removidos.map(i=>i.id));const irmaos=acertaFixas(removidos);render();
+  toast(removidos.length>1?`${removidos.length} parcelas excluídas.`:'Lançamento excluído.','Desfazer',()=>{addItens(removidos);if(irmaos.length)atualizaItens(irmaos);render()});
 }
 
 /* ---------- cartão ---------- */
@@ -2142,7 +2198,7 @@ const DUVIDAS=[['Bar ou restaurante fora da rotina','Lazer. Comida do dia a dia 
   ['Conserto necessário','É o que precisa ser feito para algo voltar a funcionar bem ou com segurança. Do carro ou da moto, Transporte. Da casa, Outros. Se foi inesperado, marque "Emergência".'],
   ['Melhoria ou acessório opcional','Compras pessoais, mesmo que seja para o carro ou para a casa. Na dúvida, pergunte: “continuaria funcionando bem sem isso?” Se sim, é melhoria. Se não, é conserto.'],
   ['Manutenção que dá para prever','Revisão e troca de peças gastas podem ir em <a href="#planejar:anuais">Despesas do ano</a>: o app separa um pouco por mês. Nesse caso, não lance de novo ao pagar, para não contar duas vezes.'],
-  ['Conta fixa que veio maior','Lance só a diferença, porque o valor cadastrado já é descontado todo mês. Em <a href="#lancamentos">Lançamentos</a>, toque em "Veio maior?" na conta e digite o total: o app faz a conta. Ao importar o extrato, ele oferece isso sozinho. Se o aumento for permanente, mude o valor em <a href="#metas:fixos">Contas fixas</a>.'],
+  ['Conta fixa que veio maior','Lance só a diferença, porque o valor cadastrado já é descontado todo mês. Em <a href="#lancamentos">Lançamentos</a>, toque em "Veio maior?" na conta e escolha o pagamento, ou digite o total se ele ainda não estiver no app: o app faz a conta. Ao importar o extrato, ele oferece isso sozinho. Se o pagamento já está lançado, toque nele e escolha a conta em "É pagamento de uma conta fixa?": entra só a diferença. Se o aumento for permanente, mude o valor em <a href="#metas:fixos">Contas fixas</a>.'],
   ['Compra parcelada no cartão','A categoria do que você comprou. O app lança as próximas parcelas nos meses seguintes.'],
   ['Juros, IOF e tarifas do banco ou do cartão','Outros. Muitas vezes é um dinheiro que dá para evitar.'],
   ['Importei do banco e a categoria veio errada','Toque no lançamento e troque. Da próxima vez, o app usa a categoria que você escolheu para o mesmo nome.']];
