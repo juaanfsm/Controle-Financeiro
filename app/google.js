@@ -124,8 +124,8 @@ async function http(url, corpo, tent = 0) {
 const ABAS = {
   config: ['Config', ['Campo', 'Valor']],
   cats: ['Categorias', ['ID', 'Categoria', '% da margem livre', 'Tipo']],
-  fixos: ['Contas fixas', ['ID', 'Conta', 'Valor', 'No cartão']],
-  lanc: ['Lançamentos', ['ID', 'Data', 'Tipo', 'Descrição', 'Valor', 'Categoria', 'Pagamento', 'Parcela', 'Grupo', 'Motivo do cartão', 'Emergência', 'Para reserva', 'Para sazonais', 'Livre para gastar', 'A conferir', 'Código do banco']],
+  fixos: ['Contas fixas', ['ID', 'Conta', 'Valor', 'No cartão', 'Nome no banco']],
+  lanc: ['Lançamentos', ['ID', 'Data', 'Tipo', 'Descrição', 'Valor', 'Categoria', 'Pagamento', 'Parcela', 'Grupo', 'Motivo do cartão', 'Emergência', 'Para reserva', 'Para sazonais', 'Livre para gastar', 'A conferir', 'Código do banco', 'Diferença da conta fixa', 'Total da conta fixa']],
   fech: ['Fechamentos', ['Mês', 'Meta', 'Poupado', 'Faltou', 'Decisão', 'Meses de compensação', 'Motivos', 'Fechado em', 'Dados do app']],
   renda: ['Renda', ['A partir de (mês)', 'Salário base líquido']],
   log: ['Alterações do salário', ['Data da alteração', 'Antes', 'Depois', 'A partir de (mês)', 'Motivo']],
@@ -137,7 +137,7 @@ const ABAS = {
 };
 const CHAVES = Object.keys(ABAS);
 // Formato das colunas (letra: R$ = dinheiro, D = data, H = data e hora, T = texto) e colunas escondidas.
-const FORMATO = { fixos: 'C$', lanc: 'BD E$ HT L$ M$ N$ PT', fech: 'AT B$ C$ D$ HD', renda: 'AT B$', log: 'AH B$ C$ DT', obj: 'C$ DT E$', anuais: 'C$', div: 'D$ E$', pat: 'D$', esp: 'BH D$' };
+const FORMATO = { fixos: 'C$ ET', lanc: 'BD E$ HT L$ M$ N$ PT QT R$', fech: 'AT B$ C$ D$ HD', renda: 'AT B$', log: 'AH B$ C$ DT', obj: 'C$ DT E$', anuais: 'C$', div: 'D$ E$', pat: 'D$', esp: 'BH D$' };
 const ESCONDE = { cats: 'A', fixos: 'A', lanc: 'AIP', fech: 'I', obj: 'A', anuais: 'A', div: 'A', esp: 'A' };
 const NUMERO = { $: { type: 'CURRENCY', pattern: '"R$" #,##0.00' }, D: { type: 'DATE', pattern: 'dd/mm/yyyy' }, H: { type: 'DATE_TIME', pattern: 'dd/mm/yyyy hh:mm' }, T: { type: 'TEXT' } };
 const coluna = l => l.charCodeAt(0) - 65;
@@ -163,6 +163,17 @@ async function acharPlanilha() {
   const r = await http(DRIVE + '?' + new URLSearchParams({ q, orderBy: 'createdTime', pageSize: '1', fields: 'files(id)' }));
   return r.files.length ? r.files[0].id : nova();
 }
+const formatos = (k, id, desde = 0) => (FORMATO[k] || '').split(' ').filter(f => f && coluna(f) >= desde).map(f => ({ repeatCell: { range: { sheetId: id, startRowIndex: 1, startColumnIndex: coluna(f), endColumnIndex: coluna(f) + 1 }, cell: { userEnteredFormat: { numberFormat: NUMERO[f[1]] } }, fields: 'userEnteredFormat.numberFormat' } }));
+// Planilha criada por uma versão anterior: acrescenta as colunas novas no fim (tudo de uma vez, sem mexer nos dados).
+async function colunasNovas() {
+  const reqs = [];
+  CHAVES.forEach(k => {
+    const m = meta[k], tem = m && m.colunas, quer = ABAS[k][1].length;
+    if (!m || tem >= quer) return;
+    reqs.push({ appendDimension: { sheetId: m.id, dimension: 'COLUMNS', length: quer - tem } }, cabecalho(k, m.id), ...formatos(k, m.id, tem));
+  });
+  if (reqs.length) { await lote(reqs); await lerMeta(); }
+}
 async function abrirPlanilha() {
   plan = guarda.ler('plan');
   if (plan) {
@@ -171,6 +182,7 @@ async function abrirPlanilha() {
   }
   if (!plan) { plan = await acharPlanilha(); guarda.por('plan', plan); }
   const folhas = await lerMeta(), faltam = CHAVES.filter(k => !meta[k]);
+  await colunasNovas();
   if (!faltam.length) return;
   // Cria as abas que faltam de uma vez só: se a conexão cair, ou ficam todas, ou nenhuma.
   const usados = new Set(folhas.map(f => f.sheetId)), reqs = [], primeira = faltam.length === CHAVES.length;
@@ -180,7 +192,7 @@ async function abrirPlanilha() {
     while (usados.has(id)) id += 100;
     usados.add(id);
     reqs.push({ addSheet: { properties: { sheetId: id, title: ABAS[k][0], index: CHAVES.indexOf(k), gridProperties: { rowCount: 1000, columnCount: ABAS[k][1].length, frozenRowCount: 1 } } } }, cabecalho(k, id));
-    (FORMATO[k] || '').split(' ').filter(Boolean).forEach(f => reqs.push({ repeatCell: { range: { sheetId: id, startRowIndex: 1, startColumnIndex: coluna(f), endColumnIndex: coluna(f) + 1 }, cell: { userEnteredFormat: { numberFormat: NUMERO[f[1]] } }, fields: 'userEnteredFormat.numberFormat' } }));
+    reqs.push(...formatos(k, id));
     [...(ESCONDE[k] || '')].forEach(l => reqs.push({ updateDimensionProperties: { range: { sheetId: id, dimension: 'COLUMNS', startIndex: coluna(l), endIndex: coluna(l) + 1 }, properties: { hiddenByUser: true }, fields: 'hiddenByUser' } }));
   });
   if (primeira) reqs.push({ deleteSheet: { sheetId: folhas[0].sheetId } });
@@ -247,7 +259,8 @@ async function carregar() {
       catNome: String(r[5]), forma: FI[r[6]] || 'pix', motcc: MI[r[9]] || undefined, emerg: sim(r[10]),
       split: entra && (r[11] !== '' || r[12] !== '' || r[13] !== '') ? { res: numero(r[11]), saz: numero(r[12]), liv: numero(r[13]) } : undefined,
       parc: parc && r[8] ? { g: String(r[8]), i: +parc[1], n: +parc[2] } : undefined,
-      conf: sim(r[14]) || undefined, ref: String(r[15]) || undefined
+      conf: sim(r[14]) || undefined, ref: String(r[15]) || undefined,
+      fixa: String(r[16]).trim() || undefined, total: numero(r[17]) || undefined
     });
   });
   if (semId.length) await lote(semId);
@@ -255,7 +268,7 @@ async function carregar() {
     perfil: {
       id: 'eu', nome: String(cfg[CFG.nome] ?? ''), renda: val('renda', 0), poupPct: val('poupPct', 10), reserva: val('reserva', 0), teto: val('teto', 0), criado: iso(cfg[CFG.criado]),
       cats: com('cats', 1, (r, i) => ({ id: String(r[0] || 'c' + i), nome: String(r[1]).trim(), pct: numero(r[2]), tipo: TC[String(r[3]).trim()] || undefined })),
-      fixos: com('fixos', 1, (r, i) => ({ id: String(r[0] || 'f' + i), nome: String(r[1]).trim(), valor: numero(r[2]), cartao: sim(r[3]) })),
+      fixos: com('fixos', 1, (r, i) => ({ id: String(r[0] || 'f' + i), nome: String(r[1]).trim(), valor: numero(r[2]), cartao: sim(r[3]), alias: String(r[4]).split(';').map(s => s.trim()).filter(Boolean) })),
       fech,
       baseLog: com('log', 0, r => ({ em: typeof r[0] === 'number' ? horaDe(r[0]) : String(r[0]), antes: r[1] === '' ? null : numero(r[1]), depois: r[2] === '' ? null : numero(r[2]), desde: mesDe(r[3]), motivo: String(r[4]) })),
       tema: String(cfg[CFG.tema] || 'A'), resMeses: val('resMeses', 0), pausa: val('pausa', 300), poupDesde: iso(cfg[CFG.poupDesde]),
@@ -285,7 +298,7 @@ function linhaLanc(i) {
   const d = i.tipo !== 'r' && i.tipo !== 'c';
   return [i.id, serial(i.data), i.tipo === 'c' ? 'Contracheque' : i.tipo === 'r' ? 'Renda extra' : 'Gasto', i.desc, i.valor, d ? i.catNome || '' : '',
     d ? FORMAS[i.forma] || '' : '', i.parc ? i.parc.i + '/' + i.parc.n : '', i.parc ? i.parc.g : '', d && i.forma === 'cc' ? MOT_CC[i.motcc] || '' : '', i.emerg ? 'Sim' : '',
-    i.split ? i.split.res : '', i.split ? i.split.saz : '', i.split ? i.split.liv : '', i.conf ? 'Sim' : '', i.ref || ''];
+    i.split ? i.split.res : '', i.split ? i.split.saz : '', i.split ? i.split.liv : '', i.conf ? 'Sim' : '', i.ref || '', i.fixa || '', i.fixa ? i.total || '' : ''];
 }
 const linhaEm = (r, itens) => ({ updateCells: { start: { sheetId: meta.lanc.id, rowIndex: r, columnIndex: 0 }, fields: 'userEnteredValue', rows: linhasDe(itens.map(linhaLanc)) } });
 async function porId(itens, reescreve) {
@@ -331,7 +344,7 @@ const OPS = {
       esp: (p.espera || []).map(e => [e.id, serialHora(e.em), e.desc, e.valor, e.cat || '']),
       log: (p.baseLog || []).map(x => [serialHora(x.em), x.antes ?? '', x.depois ?? '', x.desde, x.motivo || '']),
       renda: (p.rendas || []).map(r => [r.desde === '0000-00' ? 'Início' : r.desde, r.valor]),
-      fixos: p.fixos.map(f => [f.id, f.nome, f.valor, f.cartao ? 'Sim' : 'Não']),
+      fixos: p.fixos.map(f => [f.id, f.nome, f.valor, f.cartao ? 'Sim' : 'Não', (f.alias || []).join('; ')]),
       fech: Object.keys(p.fech || {}).sort().map(m => {
         const f = p.fech[m], mot = Object.entries(f.motivos || {}).map(([cid, x]) => (nomes[cid] || cid) + ': ' + (MOT_EST[x.m] || x.m) + (x.nota ? ' (' + x.nota + ')' : '')).join('; ');
         return [m, f.meta, f.poupado, f.deficit, DECISAO[f.decisao] || f.decisao, f.meses || 0, mot, serial(f.em || hojeIso()), JSON.stringify({ decisao: f.decisao, motivos: f.motivos || {} })];
