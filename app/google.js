@@ -1,6 +1,5 @@
 // Login do Google no navegador e leitura/gravação na planilha da própria pessoa.
 // Os dados vão direto do aparelho para o Google; não há servidor no meio.
-// As abas e colunas são as mesmas de apps-script/Code.gs.
 (() => {
 'use strict';
 const ESCOPO = 'https://www.googleapis.com/auth/drive.file'; // só os arquivos criados com este app
@@ -125,20 +124,21 @@ const ABAS = {
   config: ['Config', ['Campo', 'Valor']],
   cats: ['Categorias', ['ID', 'Categoria', '% da margem livre', 'Tipo']],
   fixos: ['Contas fixas', ['ID', 'Conta', 'Valor', 'No cartão', 'Nome no banco']],
-  lanc: ['Lançamentos', ['ID', 'Data', 'Tipo', 'Descrição', 'Valor', 'Categoria', 'Pagamento', 'Parcela', 'Grupo', 'Motivo do cartão', 'Emergência', 'Para reserva', 'Para sazonais', 'Livre para gastar', 'A conferir', 'Código do banco', 'Diferença da conta fixa', 'Total da conta fixa']],
+  lanc: ['Lançamentos', ['ID', 'Data', 'Tipo', 'Descrição', 'Valor', 'Categoria', 'Pagamento', 'Parcela', 'Grupo', 'Motivo do cartão', 'Emergência', 'Para reserva', 'Para sazonais', 'Livre para gastar', 'A conferir', 'Código do banco', 'Pagamento de', 'Total (versão antiga)']],
   fech: ['Fechamentos', ['Mês', 'Meta', 'Poupado', 'Faltou', 'Decisão', 'Meses de compensação', 'Motivos', 'Fechado em', 'Dados do app']],
   renda: ['Renda', ['A partir de (mês)', 'Salário base líquido']],
   log: ['Alterações do salário', ['Data da alteração', 'Antes', 'Depois', 'A partir de (mês)', 'Motivo']],
   obj: ['Objetivos', ['ID', 'Objetivo', 'Valor', 'Prazo (mês)', 'Já guardado']],
-  anuais: ['Despesas do ano', ['ID', 'Despesa', 'Valor', 'Mês em que vence']],
+  anuais: ['Despesas do ano', ['ID', 'Despesa', 'Valor', 'Mês em que vence', 'Como contar']],
   div: ['Dívidas', ['ID', 'Dívida', 'Tipo', 'Saldo devedor', 'Parcela mensal', 'CET ao mês (%)']],
   pat: ['Patrimônio', ['Ano', 'Tipo', 'Item', 'Valor']],
-  esp: ['Lista de espera', ['ID', 'Desde', 'Descrição', 'Valor', 'Categoria']]
+  esp: ['Lista de espera', ['ID', 'Desde', 'Descrição', 'Valor', 'Categoria']],
+  meses: ['Previsões dos meses', ['Mês', 'Previsões', 'Dados do app']]
 };
 const CHAVES = Object.keys(ABAS);
 // Formato das colunas (letra: R$ = dinheiro, D = data, H = data e hora, T = texto) e colunas escondidas.
-const FORMATO = { fixos: 'C$ ET', lanc: 'BD E$ HT L$ M$ N$ PT QT R$', fech: 'AT B$ C$ D$ HD', renda: 'AT B$', log: 'AH B$ C$ DT', obj: 'C$ DT E$', anuais: 'C$', div: 'D$ E$', pat: 'D$', esp: 'BH D$' };
-const ESCONDE = { cats: 'A', fixos: 'A', lanc: 'AIP', fech: 'I', obj: 'A', anuais: 'A', div: 'A', esp: 'A' };
+const FORMATO = { fixos: 'C$ ET', lanc: 'BD E$ HT L$ M$ N$ PT QT R$', fech: 'AT B$ C$ D$ HD', renda: 'AT B$', log: 'AH B$ C$ DT', obj: 'C$ DT E$', anuais: 'C$', div: 'D$ E$', pat: 'D$', esp: 'BH D$', meses: 'AT' };
+const ESCONDE = { cats: 'A', fixos: 'A', lanc: 'AIP', fech: 'I', obj: 'A', anuais: 'A', div: 'A', esp: 'A', meses: 'C' };
 const NUMERO = { $: { type: 'CURRENCY', pattern: '"R$" #,##0.00' }, D: { type: 'DATE', pattern: 'dd/mm/yyyy' }, H: { type: 'DATE_TIME', pattern: 'dd/mm/yyyy hh:mm' }, T: { type: 'TEXT' } };
 const coluna = l => l.charCodeAt(0) - 65;
 const faixa = (k, f) => "'" + ABAS[k][0] + "'!" + f;
@@ -209,11 +209,14 @@ async function ler(chaves, inicio) {
 const FORMAS = { pix: 'Pix', deb: 'Cartão de débito', conta: 'Débito em conta', din: 'Dinheiro', cc: 'Cartão de crédito' };
 const TIPO_CAT = { ess: 'Essencial', qv: 'Qualidade de vida' };
 const TIPO_DIV = { emprestimo: 'Empréstimo pessoal', consignado: 'Consignado', financiamento: 'Financiamento', cartao: 'Rotativo do cartão', cheque: 'Cheque especial', outro: 'Outra dívida' };
+const MODO_ANO = { mes: 'Inteira no mês', 12: 'Dividida por 12' };
+const TIPO_LANC = { d: 'Gasto', c: 'Contracheque', r: 'Renda extra', g: 'Guardado', u: 'Tirado do guardado' };
 const TIPO_PAT = { bem: 'Bem', inv: 'Investimento ou conta', div: 'Dívida' };
 const MESES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
 const MOT_CC = { parc: 'Parcelar compra planejada', emerg: 'Emergência', saldo: 'Faltou saldo na conta', comod: 'Comodidade ou impulso', benef: 'Pontos ou benefício', nd: 'Não informado (importado)' };
 const MOT_EST = { emerg: 'Emergência (saúde, família)', imprev: 'Imprevisto (casa, carro, conserto)', plan: 'Compra planejada', evento: 'Evento ou presente', impulso: 'Compra por impulso', preco: 'Preços subiram', outro: 'Outro motivo' };
-const DECISAO = { ok: 'Meta cumprida', compensar: 'Compensar nos próximos meses', reserva: 'Coberto pela reserva' };
+const DECISAO = { ok: 'Meta cumprida', compensar: 'Compensar no mês seguinte', reserva: 'Sem compensação' };
+const DECISAO_ANTIGA = { 'Compensar nos próximos meses': 'compensar', 'Coberto pela reserva': 'reserva' };
 const CFG = { nome: 'Nome', renda: 'Renda mensal líquida', poupPct: 'Meta de poupança (%)', reserva: 'Reserva inicial', teto: 'Teto mensal do cartão', criado: 'Criado em',
   tema: 'Tema do app', resMeses: 'Reserva: meta em meses', pausa: 'Espera de 24 h a partir de (R$)', poupDesde: 'Meta de poupança desde',
   separados: 'Poupança separada nos meses', movObj: 'Guardado em objetivos (sai da reserva)', desistiu: 'Economizado com a espera de 24 h', semAnuais: 'Sem despesas do ano', passosOk: 'Esconder primeiros passos', catsV: 'Versão das categorias', fixasV: 'Versão das contas fixas',
@@ -244,8 +247,10 @@ async function carregar() {
   D.fech.forEach(r => {
     const m = mesDe(r[0]); if (!/^\d{4}-\d{2}$/.test(m)) return;
     let extra = {}; try { extra = JSON.parse(r[8] || '{}'); } catch (e) {}
-    fech[m] = { meta: numero(r[1]), poupado: numero(r[2]), deficit: numero(r[3]), decisao: DI[r[4]] || extra.decisao || 'ok', meses: numero(r[5]), motivos: extra.motivos || {}, em: iso(r[7]) };
+    fech[m] = { meta: numero(r[1]), poupado: numero(r[2]), deficit: numero(r[3]), decisao: DI[r[4]] || DECISAO_ANTIGA[r[4]] || extra.decisao || 'ok', meses: numero(r[5]), motivos: extra.motivos || {}, em: iso(r[7]), comp: extra.comp, est: extra.est, leg: extra.leg };
   });
+  const meses = {};
+  D.meses.forEach(r => { const m = mesDe(r[0]), o = lerJson(r[2]); if (/^\d{4}-\d{2}$/.test(m) && o) meses[m] = o; });
   const itens = [], semId = [];
   D.lanc.forEach((r, k) => {
     if (!r[1] || r[4] === '') return;
@@ -253,14 +258,15 @@ async function carregar() {
       r[0] = crypto.randomUUID().slice(0, 12);
       semId.push({ updateCells: { start: { sheetId: meta.lanc.id, rowIndex: k + 1, columnIndex: 0 }, fields: 'userEnteredValue', rows: linhasDe([[r[0]]]) } });
     }
-    const parc = String(r[7] || '').match(/^(\d+)\s*\/\s*(\d+)$/), entra = /^(r|contra)/i.test(String(r[2]));
+    const parc = String(r[7] || '').match(/^(\d+)\s*\/\s*(\d+)$/), tl = String(r[2]).trim(), entra = /^(r|contra)/i.test(tl), guarda = /^guard/i.test(tl) ? 'g' : /^tir/i.test(tl) ? 'u' : '', pg = String(r[16]).trim();
     itens.push({
-      id: String(r[0]), data: iso(r[1]), tipo: /^contra/i.test(String(r[2])) ? 'c' : entra ? 'r' : 'd', desc: String(r[3]), valor: Math.abs(numero(r[4])),
+      id: String(r[0]), data: iso(r[1]), tipo: guarda || (/^contra/i.test(tl) ? 'c' : entra ? 'r' : 'd'), desc: String(r[3]), valor: Math.abs(numero(r[4])),
       catNome: String(r[5]), forma: FI[r[6]] || 'pix', motcc: MI[r[9]] || undefined, emerg: sim(r[10]),
       split: entra && (r[11] !== '' || r[12] !== '' || r[13] !== '') ? { res: numero(r[11]), saz: numero(r[12]), liv: numero(r[13]) } : undefined,
       parc: parc && r[8] ? { g: String(r[8]), i: +parc[1], n: +parc[2] } : undefined,
       conf: sim(r[14]) || undefined, ref: String(r[15]) || undefined,
-      fixa: String(r[16]).trim() || undefined, total: numero(r[17]) || undefined
+      // de qual previsão é o pagamento; no dinheiro guardado, em qual objetivo ele está (obj:ID)
+      fixa: !guarda && pg || undefined, total: numero(r[17]) || undefined, dest: guarda && /^obj:/.test(pg) ? pg.slice(4) : undefined
     });
   });
   if (semId.length) await lote(semId);
@@ -269,13 +275,13 @@ async function carregar() {
       id: 'eu', nome: String(cfg[CFG.nome] ?? ''), renda: val('renda', 0), poupPct: val('poupPct', 10), reserva: val('reserva', 0), teto: val('teto', 0), criado: iso(cfg[CFG.criado]),
       cats: com('cats', 1, (r, i) => ({ id: String(r[0] || 'c' + i), nome: String(r[1]).trim(), pct: numero(r[2]), tipo: TC[String(r[3]).trim()] || undefined })),
       fixos: com('fixos', 1, (r, i) => ({ id: String(r[0] || 'f' + i), nome: String(r[1]).trim(), valor: numero(r[2]), cartao: sim(r[3]), alias: String(r[4]).split(';').map(s => s.trim()).filter(Boolean) })),
-      fech,
+      fech, meses,
       baseLog: com('log', 0, r => ({ em: typeof r[0] === 'number' ? horaDe(r[0]) : String(r[0]), antes: r[1] === '' ? null : numero(r[1]), depois: r[2] === '' ? null : numero(r[2]), desde: mesDe(r[3]), motivo: String(r[4]) })),
       tema: String(cfg[CFG.tema] || 'A'), resMeses: val('resMeses', 0), pausa: val('pausa', 300), poupDesde: iso(cfg[CFG.poupDesde]),
       separados: String(cfg[CFG.separados] ?? '').split(/[,;\s]+/).filter(m => /^\d{4}-\d{2}$/.test(m)),
       movObj: val('movObj', 0), desistiu: val('desistiu', 0), semAnuais: sim(cfg[CFG.semAnuais]), passosOk: sim(cfg[CFG.passosOk]), catsV: val('catsV', 0), fixasV: val('fixasV', 0), guiaCc: lerJson(cfg[CFG.guiaCc]),
       objetivos: com('obj', 1, (r, i) => ({ id: String(r[0] || 'o' + i), nome: String(r[1]).trim(), valor: numero(r[2]), prazo: mesDe(r[3]), guardado: numero(r[4]) })),
-      anuais: com('anuais', 1, (r, i) => ({ id: String(r[0] || 'a' + i), nome: String(r[1]).trim(), valor: numero(r[2]), mes: mesNum(r[3]) })),
+      anuais: com('anuais', 1, (r, i) => ({ id: String(r[0] || 'a' + i), nome: String(r[1]).trim(), valor: numero(r[2]), mes: mesNum(r[3]), modo: inv(MODO_ANO)[String(r[4]).trim()] })),
       dividas: com('div', 1, (r, i) => ({ id: String(r[0] || 'd' + i), nome: String(r[1]).trim(), tipo: TD[r[2]] || 'outro', saldo: numero(r[3]), parcela: numero(r[4]), cet: numero(r[5]) })),
       patrim: D.pat.filter(r => r[0] !== '' && String(r[2]).trim()).reduce((o, r, i) => { const a = String(r[0]).trim(); (o[a] = o[a] || []).push({ id: 'p' + i, tipo: TP[r[1]] || 'bem', nome: String(r[2]).trim(), valor: numero(r[3]) }); return o; }, {}),
       espera: com('esp', 2, (r, i) => ({ id: String(r[0] || 'e' + i), em: typeof r[1] === 'number' ? horaDe(r[1]) : new Date().toISOString(), desc: String(r[2]).trim(), valor: numero(r[3]), cat: String(r[4]) })),
@@ -295,10 +301,10 @@ function reescrever(k, rows) {
   return reqs;
 }
 function linhaLanc(i) {
-  const d = i.tipo !== 'r' && i.tipo !== 'c';
-  return [i.id, serial(i.data), i.tipo === 'c' ? 'Contracheque' : i.tipo === 'r' ? 'Renda extra' : 'Gasto', i.desc, i.valor, d ? i.catNome || '' : '',
+  const d = !'rcgu'.includes(i.tipo || 'd');
+  return [i.id, serial(i.data), TIPO_LANC[i.tipo] || TIPO_LANC.d, i.desc, i.valor, i.catNome || '',
     d ? FORMAS[i.forma] || '' : '', i.parc ? i.parc.i + '/' + i.parc.n : '', i.parc ? i.parc.g : '', d && i.forma === 'cc' ? MOT_CC[i.motcc] || '' : '', i.emerg ? 'Sim' : '',
-    i.split ? i.split.res : '', i.split ? i.split.saz : '', i.split ? i.split.liv : '', i.conf ? 'Sim' : '', i.ref || '', i.fixa || '', i.fixa ? i.total || '' : ''];
+    i.split ? i.split.res : '', i.split ? i.split.saz : '', i.split ? i.split.liv : '', i.conf ? 'Sim' : '', i.ref || '', i.fixa || (i.dest ? 'obj:' + i.dest : ''), ''];
 }
 const linhaEm = (r, itens) => ({ updateCells: { start: { sheetId: meta.lanc.id, rowIndex: r, columnIndex: 0 }, fields: 'userEnteredValue', rows: linhasDe(itens.map(linhaLanc)) } });
 async function porId(itens, reescreve) {
@@ -338,7 +344,7 @@ const OPS = {
         [CFG.guiaCc, p.guiaCc ? JSON.stringify(p.guiaCc) : '']],
       cats: p.cats.map(c => [c.id, c.nome, c.pct, TIPO_CAT[c.tipo] || '']),
       obj: (p.objetivos || []).map(o => [o.id, o.nome, o.valor, o.prazo, o.guardado || 0]),
-      anuais: (p.anuais || []).map(d => [d.id, d.nome, d.valor, MESES[(d.mes || 1) - 1]]),
+      anuais: (p.anuais || []).map(d => [d.id, d.nome, d.valor, MESES[(d.mes || 1) - 1], MODO_ANO[d.modo] || '']),
       div: (p.dividas || []).map(d => [d.id, d.nome, TIPO_DIV[d.tipo] || TIPO_DIV.outro, d.saldo || 0, d.parcela || 0, d.cet || 0]),
       pat,
       esp: (p.espera || []).map(e => [e.id, serialHora(e.em), e.desc, e.valor, e.cat || '']),
@@ -347,8 +353,9 @@ const OPS = {
       fixos: p.fixos.map(f => [f.id, f.nome, f.valor, f.cartao ? 'Sim' : 'Não', (f.alias || []).join('; ')]),
       fech: Object.keys(p.fech || {}).sort().map(m => {
         const f = p.fech[m], mot = Object.entries(f.motivos || {}).map(([cid, x]) => (nomes[cid] || cid) + ': ' + (MOT_EST[x.m] || x.m) + (x.nota ? ' (' + x.nota + ')' : '')).join('; ');
-        return [m, f.meta, f.poupado, f.deficit, DECISAO[f.decisao] || f.decisao, f.meses || 0, mot, serial(f.em || hojeIso()), JSON.stringify({ decisao: f.decisao, motivos: f.motivos || {} })];
-      })
+        return [m, f.meta, f.poupado, f.deficit, DECISAO[f.decisao] || f.decisao, f.meses || 0, mot, serial(f.em || hojeIso()), JSON.stringify({ decisao: f.decisao, motivos: f.motivos || {}, comp: f.comp, est: f.est, leg: f.leg })];
+      }),
+      meses: Object.keys(p.meses || {}).sort().map(m => [m, (p.meses[m].prev || []).map(f => f.k + ': ' + f.valor.toFixed(2).replace('.', ',')).join('; '), JSON.stringify(p.meses[m])])
     };
     Object.keys(T).forEach(k => reqs.push(...reescrever(k, T[k])));
     await lote(reqs);
@@ -413,8 +420,14 @@ async function abrir() {
   }
   await app.boot();
 }
+// Cópia da planilha inteira no Drive da pessoa, antes de converter os dados. Sem a cópia, nada é convertido.
+async function copiar() {
+  await http(DRIVE + '/' + plan + '/copy?fields=id', { name: 'Controle financeiro (cópia de ' + hojeIso().split('-').reverse().join('-') + ')', appProperties: { app: MARCA_ARQ + '-copia' } });
+  await lote([cabecalho('lanc', meta.lanc.id)]);
+}
 window.CF = {
   gravar,
+  copiar,
   carregar: async () => dados,
   querLancar: () => { const q = querLancar; querLancar = false; return q; },
   sair() {
