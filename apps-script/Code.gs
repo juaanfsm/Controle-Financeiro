@@ -26,7 +26,7 @@ const CAB = {
   config: ['Campo', 'Valor'],
   cats: ['ID', 'Categoria', '% da margem livre', 'Tipo'],
   fixos: ['ID', 'Conta', 'Valor', 'No cartão', 'Nome no banco'],
-  lanc: ['ID', 'Data', 'Tipo', 'Descrição', 'Valor', 'Categoria', 'Pagamento', 'Parcela', 'Grupo', 'Motivo do cartão', 'Emergência', 'Para reserva', 'Para sazonais', 'Livre para gastar', 'A conferir', 'Código do banco', 'Diferença da conta fixa', 'Total da conta fixa'],
+  lanc: ['ID', 'Data', 'Tipo', 'Descrição', 'Valor', 'Categoria', 'Pagamento', 'Parcela', 'Grupo', 'Motivo do cartão', 'Emergência', 'Para reserva', 'Para sazonais', 'Livre para gastar', 'A conferir', 'Código do banco', 'Diferença da conta fixa', 'Total da conta fixa', 'Mês da conta fixa'],
   renda: ['A partir de (mês)', 'Salário base líquido'],
   log: ['Data da alteração', 'Antes', 'Depois', 'A partir de (mês)', 'Motivo'],
   obj: ['ID', 'Objetivo', 'Valor', 'Prazo (mês)', 'Já guardado'],
@@ -154,7 +154,7 @@ function aba(k) {
       sh.getRange('E:E').setNumberFormat('R$ #,##0.00');
       sh.getRange('H:H').setNumberFormat('@');
       sh.getRange('P:Q').setNumberFormat('@');
-      sh.getRange('R:R').setNumberFormat('R$ #,##0.00');
+      sh.getRange('R:R').setNumberFormat('R$ #,##0.00'); sh.getRange('S:S').setNumberFormat('@');
       sh.hideColumns(1); sh.hideColumns(9); sh.hideColumns(16);
     }
     if (k === 'fixos') sh.getRange('C:C').setNumberFormat('R$ #,##0.00');
@@ -176,7 +176,7 @@ function aba(k) {
       sh.getRange('L:N').setNumberFormat('R$ #,##0.00');
       // código único da transação no banco (OFX): texto, escondido
       sh.getRange('P:Q').setNumberFormat('@'); sh.hideColumns(16);
-      sh.getRange('R:R').setNumberFormat('R$ #,##0.00');
+      sh.getRange('R:R').setNumberFormat('R$ #,##0.00'); sh.getRange('S:S').setNumberFormat('@');
     }
   }
   return sh;
@@ -218,7 +218,7 @@ function carregar() {
       parc: parc && r[8] ? { g: String(r[8]), i: +parc[1], n: +parc[2] } : undefined,
       conf: sim(r[14]) || undefined,
       ref: String(r[15] || '') || undefined,
-      fixa: String(r[16]).trim() || undefined, total: numero(r[17]) || undefined
+      fixa: String(r[16]).trim() || undefined, total: numero(r[17]) || undefined, fixaMes: (mesDe(r[18]).match(/^\d{4}-\d{2}$/) || [])[0]
     });
   });
   if (mudouId) sh.getRange(2, 1, L.length, 1).setValues(L.map(r => [r[0]]));
@@ -300,7 +300,7 @@ function linhaLanc_(i) {
     i.split ? i.split.res : '', i.split ? i.split.saz : '', i.split ? i.split.liv : '',
     i.conf ? 'Sim' : '',
     i.ref || '',
-    i.fixa || '', i.fixa ? i.total || '' : ''
+    i.fixa || '', i.fixa ? i.total || '' : '', i.fixaMes || ''
   ];
 }
 // edição de lançamentos (e "a conferir" marcado como certo): reescreve a linha de mesmo ID
