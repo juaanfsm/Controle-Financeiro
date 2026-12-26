@@ -1,0 +1,11 @@
+{
+  "name": "controle-financeiro-testes",
+  "private": true,
+  "description": "Só para os testes. O app não usa Node.",
+  "scripts": {
+    "test": "node --test testes/*.test.mjs"
+  },
+  "devDependencies": {
+    "jsdom": "^31.3.0"
+  }
+}

@@ -19,7 +19,12 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # só publica se todos os testes passarem
+  testes:
+    uses: ./.github/workflows/testes.yml
+
   publicar:
+    needs: testes
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
