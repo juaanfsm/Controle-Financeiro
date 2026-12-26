@@ -244,7 +244,7 @@ async function carregar() {
   D.fech.forEach(r => {
     const m = mesDe(r[0]); if (!/^\d{4}-\d{2}$/.test(m)) return;
     let extra = {}; try { extra = JSON.parse(r[8] || '{}'); } catch (e) {}
-    fech[m] = { meta: numero(r[1]), poupado: numero(r[2]), deficit: numero(r[3]), decisao: DI[r[4]] || extra.decisao || 'ok', meses: numero(r[5]), motivos: extra.motivos || {}, em: iso(r[7]) };
+    fech[m] = { meta: numero(r[1]), poupado: numero(r[2]), deficit: numero(r[3]), decisao: DI[r[4]] || extra.decisao || 'ok', meses: numero(r[5]), motivos: extra.motivos || {}, em: iso(r[7]), base: extra.base };
   });
   const itens = [], semId = [];
   D.lanc.forEach((r, k) => {
@@ -347,7 +347,7 @@ const OPS = {
       fixos: p.fixos.map(f => [f.id, f.nome, f.valor, f.cartao ? 'Sim' : 'Não', (f.alias || []).join('; ')]),
       fech: Object.keys(p.fech || {}).sort().map(m => {
         const f = p.fech[m], mot = Object.entries(f.motivos || {}).map(([cid, x]) => (nomes[cid] || cid) + ': ' + (MOT_EST[x.m] || x.m) + (x.nota ? ' (' + x.nota + ')' : '')).join('; ');
-        return [m, f.meta, f.poupado, f.deficit, DECISAO[f.decisao] || f.decisao, f.meses || 0, mot, serial(f.em || hojeIso()), JSON.stringify({ decisao: f.decisao, motivos: f.motivos || {} })];
+        return [m, f.meta, f.poupado, f.deficit, DECISAO[f.decisao] || f.decisao, f.meses || 0, mot, serial(f.em || hojeIso()), JSON.stringify({ decisao: f.decisao, motivos: f.motivos || {}, base: f.base })];
       })
     };
     Object.keys(T).forEach(k => reqs.push(...reescrever(k, T[k])));

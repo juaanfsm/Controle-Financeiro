@@ -201,7 +201,7 @@ function carregar() {
   linhas('fech').forEach(r => {
     const m = mesDe(r[0]); if (!/^\d{4}-\d{2}$/.test(m)) return;
     let extra = {}; try { extra = JSON.parse(r[8] || '{}'); } catch (e) {}
-    fech[m] = { meta: numero(r[1]), poupado: numero(r[2]), deficit: numero(r[3]), decisao: inv(DECISAO)[r[4]] || extra.decisao || 'ok', meses: numero(r[5]), motivos: extra.motivos || {}, em: iso(r[7]) };
+    fech[m] = { meta: numero(r[1]), poupado: numero(r[2]), deficit: numero(r[3]), decisao: inv(DECISAO)[r[4]] || extra.decisao || 'ok', meses: numero(r[5]), motivos: extra.motivos || {}, em: iso(r[7]), base: extra.base };
   });
   // lançamentos digitados direto na planilha ganham um ID
   const sh = aba('lanc'), L = linhas('lanc'), FI = inv(FORMAS), MI = inv(MOT_CC);
@@ -277,7 +277,7 @@ function salvarPerfil(p) {
     reescrever('fech', Object.keys(p.fech || {}).sort().map(m => {
       const f = p.fech[m];
       const mot = Object.entries(f.motivos || {}).map(([cid, x]) => (cats[cid] || cid) + ': ' + (MOT_EST[x.m] || x.m) + (x.nota ? ' (' + x.nota + ')' : '')).join('; ');
-      return [m, f.meta, f.poupado, f.deficit, DECISAO[f.decisao] || f.decisao, f.meses || 0, mot, f.em ? dataDe(f.em) : new Date(), JSON.stringify({ decisao: f.decisao, motivos: f.motivos || {} })];
+      return [m, f.meta, f.poupado, f.deficit, DECISAO[f.decisao] || f.decisao, f.meses || 0, mot, f.em ? dataDe(f.em) : new Date(), JSON.stringify({ decisao: f.decisao, motivos: f.motivos || {}, base: f.base })];
     }));
     return true;
   });

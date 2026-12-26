@@ -720,19 +720,20 @@ function compensacao(ym){
   }
   return R(t);
 }
-function calc(ym){
-  const p=P(),L=itens(ym);
+// fechado: o fechamento do mês. Com ele, a conta usa a renda, as contas fixas e a meta que valiam quando o mês foi fechado
+function calc(ym,fechado){
+  const p=P(),L=itens(ym),B=fechado&&fechado.base;
   const cheq=L.filter(i=>i.tipo==='c').slice(-1)[0];
-  const rendaBase=rendaDo(ym),recebido=cheq?R(cheq.valor):rendaBase,dif=R(recebido-rendaBase),falta=dif<0?-dif:0;
+  const rendaBase=B?B.renda:rendaDo(ym),recebido=cheq?R(cheq.valor):rendaBase,dif=R(recebido-rendaBase),falta=dif<0?-dif:0;
   const ext=L.filter(i=>i.tipo==='r'||(i===cheq&&i.split)),sp=i=>i.split||{res:0,saz:0,liv:i.valor};
   const receitas=R(ext.reduce((a,i)=>a+(i.tipo==='c'?Math.max(0,dif):i.valor),0)),extraLivre=R(ext.reduce((a,i)=>a+(+sp(i).liv||0),0)),extraRes=R(ext.reduce((a,i)=>a+(+sp(i).res||0),0)),extraSaz=R(ext.reduce((a,i)=>a+(+sp(i).saz||0),0));
   const desp=L.filter(i=>!ENTRA(i.tipo));
   const renda=R(rendaBase-falta+receitas);
-  const fixos=R(p.fixos.reduce((a,f)=>a+(+f.valor||0),0));
+  const fixos=B?B.fixos:R(p.fixos.reduce((a,f)=>a+(+f.valor||0),0));
   const comp=compensacao(ym);
   const metaBase=R(rendaBase*p.poupPct/100);
-  const meta=R(metaBase+comp);
-  const anual=R((p.anuais||[]).reduce((a,d)=>a+(+d.valor||0),0)/12);
+  const meta=B?fechado.meta:R(metaBase+comp);
+  const anual=B?B.anual:R((p.anuais||[]).reduce((a,d)=>a+(+d.valor||0),0)/12);
   const margem=R(Math.max(0,rendaBase+extraLivre-falta-fixos-anual-meta));
   const ids=new Set(p.cats.map(c=>c.id));
   const cats=p.cats.map(c=>{const g=R(desp.filter(i=>(ids.has(i.cat)?i.cat:'outros')===c.id).reduce((a,i)=>a+i.valor,0));const lim=R(margem*(+c.pct||0)/100);return{...c,lim,gasto:g,resta:R(lim-g)}});
@@ -744,6 +745,10 @@ function calc(ym){
   const poupado=R(renda-fixos-gastoVar-anual);
   return{anual,renda,rendaBase,cheq,recebido,dif,falta,extraLivre,extraRes,extraSaz,receitas,fixos,comp,metaBase,meta,margem,cats,gastoVar,cartao,cartaoItens,cartaoFixos,emerg,poupado,restante:R(margem-gastoVar),desp,L};
 }
+// mês fechado que mudou: quanto a poupança mudou por causa de lançamentos incluídos, editados ou excluídos depois do fechamento.
+// Mudar salário, contas fixas ou meta depois não conta. Mês fechado por uma versão anterior não guardou a base e fica sem aviso
+function mudouFech(ym){const f=P().fech[ym];return f&&f.base?R(calc(ym,f).poupado-f.poupado):0}
+const txtMudou=(ym,d)=>`Lançamentos de <b>${esc(nomeMes(ym))}</b> mudaram depois do fechamento: a poupança ${d<0?'cai':'sobe'} <b>${brl(Math.abs(d))}</b>.`;
 function statusMeta(ym){
   const p=P(),f=p.fech[ym],c=calc(ym);
   const meta=f?f.meta:c.meta,poup=f?f.poupado:c.poupado;
@@ -790,6 +795,7 @@ function mostraSub(id,anim,topo){const cur=subDe(id);
   passoBar();
 }
 function ir(v,manterPasso){let[a,b]=String(v).split(':');if(a!=='lancamentos')S.lSel=null;if(!manterPasso)passoPor(v,true);S.view=a;if(a==='lancamentos'&&b==='conferir'){S.lConf=true;S.busca='';b=null}
+  S.refaz=null;if(a==='fechamento'&&/^\d{4}-\d{2}$/.test(b||'')){S.ym=b;b=null}
   if(b&&SUBS[a]&&SUBS[a].some(x=>x[0]===b)){S.sub=S.sub||{};S.sub[a]=b;b=null}
   S.sec=b||null;if(innerWidth<820)S.menu=false;render();
   const el=b&&document.getElementById('sec-'+b);if(el)setTimeout(()=>el.scrollIntoView({behavior:reduz()?'auto':'smooth',block:'start'}),30);else scrollTo(0,0)}
@@ -927,6 +933,7 @@ function avisos(ym){
   if(!rendaDo(ym))a.push(['Comece em <a href="#metas">Metas e salário</a>: informe sua renda e suas contas fixas para o app calcular seus limites.']);
   if(c.falta>0)a.push([`O contracheque veio <b>${brl(c.falta)}</b> menor que o salário base. Para a meta de poupança continuar possível, o limite do mês já caiu ${c.margem+c.falta>0?Math.round(c.falta/(c.margem+c.falta)*100):100}% em cada categoria.`]);
   if(!c.cheq&&rendaDo(ym)&&ym>=ymNow()&&ym<=addYM(ymNow(),1))a.push([`Quando o contracheque de ${esc(nomeMes(ym))} chegar, lance em <a href="#lancamentos">Lançamentos</a> (tipo Contracheque). Até lá, o app usa o salário base.`,'ok']);
+  Object.keys(p.fech).sort().forEach(m=>{const d=mudouFech(m);if(d)a.push([`${txtMudou(m,d)} <a href="#fechamento:${m}">Rever o fechamento</a>`])});
   if(c.comp>0)a.push([`Este mês inclui <b>${brl(c.comp)}</b> de compensação por poupança abaixo da meta em meses anteriores.`]);
   if(p.teto>0&&c.cartao>p.teto)a.push([`O cartão passou do seu teto: <b>${brl(c.cartao)}</b> de ${brl(p.teto)}.`]);
   c.cats.filter(x=>x.gasto>x.lim+0.005&&x.gasto>0&&+x.pct>0).forEach(x=>a.push([`<b>${esc(x.nome)}</b> passou do limite em ${brl(x.gasto-x.lim)}.`]));
@@ -1011,7 +1018,7 @@ function ligaEspera(){const p=P();
 
 /* ---------- lançamentos ---------- */
 function vLanc(){
-  const p=P(),c=calc(S.ym),dft=S.hot.draft||{};
+  const p=P(),c=calc(S.ym),dft=S.hot.draft||{},mudou=mudouFech(S.ym);
   const dataPad=S.ym===ymNow()?hoje():S.ym+'-01';
   const q=(S.busca||'').trim().toLowerCase(),cn=id=>(p.cats.find(x=>x.id===id)||{nome:'Outros'}).nome;
   const conf=aConferir();if(!conf.length)S.lConf=false;const fc=!!S.lConf,sm=S.lSel instanceof Set?S.lSel:null;
@@ -1029,6 +1036,7 @@ function vLanc(){
   ${sm?`<div class="banner selBar" id="lSelBar" role="region" aria-label="Seleção de lançamentos"><div class="selTop"><b id="lSelN" aria-live="polite"></b><button class="link" id="lSelSai">Cancelar</button></div><span class="small" id="lSelDica"></span><div class="selAc"><button class="ghost" id="lSelTodos"></button><button class="perigo" id="lSelDel"></button></div></div>`:''}
   ${conf.length&&!sm?`<div class="banner confBar">${I('check')}<div class="gr">${fc?`<b>Conferindo ${conf.length} ${conf.length>1?'importados':'importado'}</b><br><span class="small">Toque num lançamento para corrigir, ou no ✓ quando estiver certo. As categorias que você corrigir valem nas próximas importações.</span>`:`<b>${conf.length} ${conf.length>1?'importados esperando':'importado esperando'} conferência</b><br><span class="small">Confira categoria e valor antes de fechar o mês.</span>`}</div>
   <span class="confAc">${fc?`<button class="ghost" id="lConfTodos">${I('check')} Marcar todos como certos</button><button class="link" id="lConfSai">Ver o mês</button>`:`<button id="lConfVer">Conferir agora</button>`}</span></div>`:''}
+  ${mudou?`<div class="banner">${I('lock')}<div class="gr"><span class="small">${txtMudou(S.ym,mudou)} <a href="#fechamento:${S.ym}">Rever o fechamento</a></span></div></div>`:''}
   <div class="seg ${tab==='r'?'r':''}" role="tablist"><span class="si" aria-hidden="true"></span><button role="tab" data-lt="d" class="${tab==='d'?'on':''}" aria-selected="${tab==='d'}"><span class="small">Despesas</span><b>${brl(totD)}</b></button><button role="tab" data-lt="r" class="${tab==='r'?'on':''}" aria-selected="${tab==='r'}"><span class="small">Receitas</span><b>+ ${brl(totR)}</b></button></div>
   <label style="margin-bottom:6px" ${fc?'hidden':''}>Buscar em todos os meses<input id="lBusca" type="search" placeholder="Ex.: mercado, uber" value="${esc(S.busca||'')}"></label>
   <div id="lLista">${listaHTML(tab)}</div></section>
@@ -1555,14 +1563,15 @@ function ligaUsarCartao(){
 
 /* ---------- fechamento ---------- */
 function vFech(){
-  const p=P(),ym=S.ym,c=calc(ym),f=p.fech[ym];
-  const aberto=ym>=ymNow();
-  if(f){
-    const d=f.deficit||0;
-    $('#main').innerHTML=`<section class="hero"><div class="readout"><small>${esc(nomeMes(ym))} fechado</small><div class="big ${d?'neg':''}">${brl(f.poupado)}</div><small>poupados de uma meta de ${brl(f.meta)}</small></div>
+  const p=P(),ym=S.ym,f=p.fech[ym],revendo=!!f&&S.refaz===ym,c=calc(ym,f);
+  const aberto=ym>=ymNow()&&!revendo;
+  if(f&&!revendo){
+    const d=f.deficit||0,mudou=mudouFech(ym);
+    $('#main').innerHTML=`${mudou?`<div class="banner" id="fMudou">${I('lock')}<div class="gr"><b>Este mês mudou depois de fechado</b><br><span class="small">${txtMudou(ym,mudou)} Ela passa de ${brl(f.poupado)} para <b>${brl(c.poupado)}</b>. O salário base, as contas fixas e a meta continuam os do fechamento.</span></div><button id="rever">Rever o fechamento</button></div>`:''}<section class="hero"><div class="readout"><small>${esc(nomeMes(ym))} fechado</small><div class="big ${d?'neg':''}">${brl(f.poupado)}</div><small>poupados de uma meta de ${brl(f.meta)}</small></div>
     <div class="strips"><div class="strip ${d?'alert':''}"><span>${d?'Ficou abaixo da meta':'Acima da meta'}</span><span class="v">${brl(d||R(f.poupado-f.meta))}</span><small>${d?(f.decisao==='compensar'?`Compensação de ${brl(d/f.meses)} por mês em ${f.meses} ${f.meses>1?'meses':'mês'}`:'Coberto pela reserva de emergência, sem compensação'):'Muito bem!'}</small></div>
     ${Object.entries(f.motivos||{}).map(([cid,m])=>`<div class="strip"><span>${esc((p.cats.find(x=>x.id===cid)||{nome:cid}).nome)}</span><span class="v small">${esc(MOT_EST[m.m]||'')}</span>${m.nota?`<small>${esc(m.nota)}</small>`:''}</div>`).join('')}
-    </div></section><div class="card"><p>Os valores mudaram desde o fechamento? Reabra o mês para recalcular.</p><button class="ghost" id="reabrir">Reabrir o mês</button></div>`;
+    </div></section><div class="card"><p>${f.base?'Quando um lançamento deste mês muda, o app avisa aqui. Reabrir o mês refaz tudo com o salário, as contas fixas e a meta de hoje.':'Os valores mudaram desde o fechamento? Reabra o mês para recalcular.'}</p><button class="ghost" id="reabrir">Reabrir o mês</button></div>`;
+    if($('#rever'))$('#rever').onclick=()=>{S.refaz=ym;S.fechEdit[ym]={motivos:JSON.parse(JSON.stringify(f.motivos||{})),decisao:f.decisao==='ok'?null:f.decisao,meses:f.meses||2};render();scrollTo(0,0)};
     $('#reabrir').onclick=()=>{const ant=p.fech[ym];delete p.fech[ym];salvaPerfil();render();toast('Mês reaberto.','Desfazer',()=>{p.fech[ym]=ant;salvaPerfil();render()})};
     return;
   }
@@ -1574,7 +1583,7 @@ function vFech(){
   const temEmerg=c.emerg>0||Object.values(E.motivos).some(m=>m.m==='emerg'||m.m==='imprev');
   if(!E.decisao)E.decisao=temEmerg&&c.emerg>=deficit/2?'reserva':'compensar';
   const prox=addYM(ym,1);
-  $('#main').innerHTML=`${aberto?'<div class="card" style="background:var(--track)"><p style="margin:0">Este mês ainda não terminou. Você pode fechar agora, mas o ideal é fechar depois do último dia.</p></div>':''}
+  $('#main').innerHTML=`${aberto?'<div class="card" style="background:var(--track)"><p style="margin:0">Este mês ainda não terminou. Você pode fechar agora, mas o ideal é fechar depois do último dia.</p></div>':revendo?`<div class="card" style="background:var(--track)"><p style="margin:0">Você está revendo o fechamento de ${esc(nomeMes(ym))}. Nada muda até tocar em Atualizar o fechamento.</p></div>`:''}
   <section class="hero"><div class="readout"><small>Poupança de ${esc(nomeMes(ym))}</small><div class="big ${deficit?'neg':''}">${brl(c.poupado)}</div>
   <div class="bar"><i class="${deficit?'over':''}" style="width:${pct(Math.max(0,c.poupado),c.meta)}%"></i></div><small>Meta ${brl(c.meta)}${c.comp?' (inclui '+brl(c.comp)+' de compensação)':''}</small></div>
   <div class="strips"><div class="strip"><span>Renda</span><span class="v">${brl(c.renda)}</span></div><div class="strip"><span>Contas fixas</span><span class="v">− ${brl(c.fixos)}</span></div><div class="strip"><span>Gastos do mês</span><span class="v">− ${brl(c.gastoVar)}</span>${c.emerg?`<small>${brl(c.emerg)} marcados como emergência</small>`:''}</div>
@@ -1587,18 +1596,20 @@ function vFech(){
   ${[1,2,3].map(k=>`<label><input type="radio" name="dec" value="c${k}" ${E.decisao==='compensar'&&E.meses===k?'checked':''}><span><b>Compensar em ${k} ${k>1?'meses':'mês'}</b>: poupar ${brl(deficit/k)} a mais por mês a partir de ${esc(nomeMes(prox))}.</span></label>`).join('')}
   <label><input type="radio" name="dec" value="reserva" ${E.decisao==='reserva'?'checked':''}><span><b>Cobrir com a reserva de emergência</b>, sem compensar. ${temEmerg?'Indicado: houve emergência ou imprevisto.':'A reserva costuma ficar para imprevistos.'}</span></label></div>
   <div id="corte" style="margin-top:16px"></div></section>`:`<section class="card"><h2>Meta cumprida</h2><p>Você poupou ${brl(sobra)} além da meta. Esse valor soma na sua reserva.</p></section>`}
-  <div class="card"><button id="fechar">Fechar ${esc(nomeMes(ym))}</button> <span class="small muted" id="fMsg"></span></div>`;
+  <div class="card"><button id="fechar">${revendo?'Atualizar o fechamento':'Fechar '+esc(nomeMes(ym))}</button>${revendo?' <button class="ghost" id="fCanc">Cancelar</button>':''} <span class="small muted" id="fMsg"></span></div>`;
   const corte=()=>{const el=$('#corte');if(!el)return;if(E.decisao!=='compensar'){el.innerHTML='';return}
     const v=deficit/E.meses;el.innerHTML=`<h3>Sugestão de corte em ${esc(nomeMes(prox))}</h3><p class="small muted">Os limites das categorias vão diminuir sozinhos, nesta proporção:</p><table class="stack"><thead><tr><th>Categoria</th><th class="r">Corte por mês</th></tr></thead><tbody>${p.cats.filter(x=>x.pct>0).map(x=>`<tr><td>${esc(x.nome)}</td><td class="r">− ${brl(v*x.pct/100)}</td></tr>`).join('')}</tbody></table>`};
   corte();
   document.querySelectorAll('[data-mot]').forEach(s=>s.onchange=()=>{E.motivos[s.dataset.mot].m=s.value});
   document.querySelectorAll('[data-nota]').forEach(s=>s.oninput=()=>{E.motivos[s.dataset.nota].nota=s.value});
   document.querySelectorAll('[name=dec]').forEach(r=>r.onchange=()=>{if(r.value==='reserva')E.decisao='reserva';else{E.decisao='compensar';E.meses=+r.value.slice(1)}corte()});
+  if($('#fCanc'))$('#fCanc').onclick=()=>{S.refaz=null;delete S.fechEdit[ym];render()};
   $('#fechar').onclick=()=>{
     if(estouros.some(x=>!E.motivos[x.id].m)){$('#fMsg').textContent='Escolha o motivo de cada categoria que passou do limite.';return}
     const mot={};estouros.forEach(x=>mot[x.id]={m:E.motivos[x.id].m,nota:E.motivos[x.id].nota.trim()});
-    p.fech[ym]={meta:c.meta,poupado:c.poupado,deficit,decisao:deficit?E.decisao:'ok',meses:deficit&&E.decisao==='compensar'?E.meses:0,motivos:mot,em:hoje()};
-    delete S.fechEdit[ym];salvaPerfil();render();toast('Mês fechado.');
+    p.fech[ym]={meta:c.meta,poupado:c.poupado,deficit,decisao:deficit?E.decisao:'ok',meses:deficit&&E.decisao==='compensar'?E.meses:0,motivos:mot,em:hoje(),base:f&&f.base||{renda:c.rendaBase,fixos:c.fixos,anual:c.anual}};
+    delete S.fechEdit[ym];S.refaz=null;salvaPerfil();render();
+    if(revendo)toast('Fechamento atualizado.','Desfazer',()=>{p.fech[ym]=f;salvaPerfil();render()});else toast('Mês fechado.');
   };
 }
 
