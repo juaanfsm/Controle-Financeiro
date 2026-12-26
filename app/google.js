@@ -125,7 +125,7 @@ const ABAS = {
   config: ['Config', ['Campo', 'Valor']],
   cats: ['Categorias', ['ID', 'Categoria', '% da margem livre', 'Tipo']],
   fixos: ['Contas fixas', ['ID', 'Conta', 'Valor', 'No cartão', 'Nome no banco']],
-  lanc: ['Lançamentos', ['ID', 'Data', 'Tipo', 'Descrição', 'Valor', 'Categoria', 'Pagamento', 'Parcela', 'Grupo', 'Motivo do cartão', 'Emergência', 'Para reserva', 'Para sazonais', 'Livre para gastar', 'A conferir', 'Código do banco', 'Diferença da conta fixa', 'Total da conta fixa']],
+  lanc: ['Lançamentos', ['ID', 'Data', 'Tipo', 'Descrição', 'Valor', 'Categoria', 'Pagamento', 'Parcela', 'Grupo', 'Motivo do cartão', 'Emergência', 'Para reserva', 'Para sazonais', 'Livre para gastar', 'A conferir', 'Código do banco', 'Diferença da conta fixa', 'Total da conta fixa', 'Mês da conta fixa']],
   fech: ['Fechamentos', ['Mês', 'Meta', 'Poupado', 'Faltou', 'Decisão', 'Meses de compensação', 'Motivos', 'Fechado em', 'Dados do app']],
   renda: ['Renda', ['A partir de (mês)', 'Salário base líquido']],
   log: ['Alterações do salário', ['Data da alteração', 'Antes', 'Depois', 'A partir de (mês)', 'Motivo']],
@@ -137,7 +137,7 @@ const ABAS = {
 };
 const CHAVES = Object.keys(ABAS);
 // Formato das colunas (letra: R$ = dinheiro, D = data, H = data e hora, T = texto) e colunas escondidas.
-const FORMATO = { fixos: 'C$ ET', lanc: 'BD E$ HT L$ M$ N$ PT QT R$', fech: 'AT B$ C$ D$ HD', renda: 'AT B$', log: 'AH B$ C$ DT', obj: 'C$ DT E$', anuais: 'C$', div: 'D$ E$', pat: 'D$', esp: 'BH D$' };
+const FORMATO = { fixos: 'C$ ET', lanc: 'BD E$ HT L$ M$ N$ PT QT R$ ST', fech: 'AT B$ C$ D$ HD', renda: 'AT B$', log: 'AH B$ C$ DT', obj: 'C$ DT E$', anuais: 'C$', div: 'D$ E$', pat: 'D$', esp: 'BH D$' };
 const ESCONDE = { cats: 'A', fixos: 'A', lanc: 'AIP', fech: 'I', obj: 'A', anuais: 'A', div: 'A', esp: 'A' };
 const NUMERO = { $: { type: 'CURRENCY', pattern: '"R$" #,##0.00' }, D: { type: 'DATE', pattern: 'dd/mm/yyyy' }, H: { type: 'DATE_TIME', pattern: 'dd/mm/yyyy hh:mm' }, T: { type: 'TEXT' } };
 const coluna = l => l.charCodeAt(0) - 65;
@@ -260,7 +260,7 @@ async function carregar() {
       split: entra && (r[11] !== '' || r[12] !== '' || r[13] !== '') ? { res: numero(r[11]), saz: numero(r[12]), liv: numero(r[13]) } : undefined,
       parc: parc && r[8] ? { g: String(r[8]), i: +parc[1], n: +parc[2] } : undefined,
       conf: sim(r[14]) || undefined, ref: String(r[15]) || undefined,
-      fixa: String(r[16]).trim() || undefined, total: numero(r[17]) || undefined
+      fixa: String(r[16]).trim() || undefined, total: numero(r[17]) || undefined, fixaMes: (mesDe(r[18]).match(/^\d{4}-\d{2}$/) || [])[0]
     });
   });
   if (semId.length) await lote(semId);
@@ -298,7 +298,7 @@ function linhaLanc(i) {
   const d = i.tipo !== 'r' && i.tipo !== 'c';
   return [i.id, serial(i.data), i.tipo === 'c' ? 'Contracheque' : i.tipo === 'r' ? 'Renda extra' : 'Gasto', i.desc, i.valor, d ? i.catNome || '' : '',
     d ? FORMAS[i.forma] || '' : '', i.parc ? i.parc.i + '/' + i.parc.n : '', i.parc ? i.parc.g : '', d && i.forma === 'cc' ? MOT_CC[i.motcc] || '' : '', i.emerg ? 'Sim' : '',
-    i.split ? i.split.res : '', i.split ? i.split.saz : '', i.split ? i.split.liv : '', i.conf ? 'Sim' : '', i.ref || '', i.fixa || '', i.fixa ? i.total || '' : ''];
+    i.split ? i.split.res : '', i.split ? i.split.saz : '', i.split ? i.split.liv : '', i.conf ? 'Sim' : '', i.ref || '', i.fixa || '', i.fixa ? i.total || '' : '', i.fixaMes || ''];
 }
 const linhaEm = (r, itens) => ({ updateCells: { start: { sheetId: meta.lanc.id, rowIndex: r, columnIndex: 0 }, fields: 'userEnteredValue', rows: linhasDe(itens.map(linhaLanc)) } });
 async function porId(itens, reescreve) {
