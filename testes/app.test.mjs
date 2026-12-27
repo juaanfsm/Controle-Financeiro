@@ -21,7 +21,7 @@ const VIAGEM = { id: 'o', nome: 'Viagem', valor: 9000, prazo: '2028-01', guardad
 const por = (app, desc) => app.itens().find(i => i.desc === desc);
 const edita = (app, desc, campos) => { app.T.abrirEditar(por(app, desc).id); for (const [k, v] of Object.entries(campos)) app.poe(k, v); app.$('#eF').requestSubmit(); };
 const importa = (app, origem, linhas) => { app.T.abrirImportar(); app.clica(`[data-io="${origem}"]`); const t = app.$('#iTxt'); t.value = 'Data;Descrição;Valor\n' + linhas.join('\n'); t.dispatchEvent(new app.w.Event('input')); return new Promise(r => setTimeout(r, 350)); };
-const espera = ms => new Promise(r => setTimeout(r, ms));
+const pausa = ms => new Promise(r => setTimeout(r, ms));
 const gasto = (data, valor, op = {}) => ({ tipo: 'd', data, valor, desc: 'Gasto', cat: 'outros', forma: 'pix', ...op });
 const prev = (app, ym, k) => app.T.previsoes(ym).find(f => f.k === k);
 const diz = (app, ym, id, st) => { app.T.S.ym = ym; app.T.abrirPrev(id); app.clica(`[data-st="${st}"]`); };
@@ -148,7 +148,7 @@ caso('nome desconhecido com o valor de uma conta: o app pergunta e aprende', { p
   assert.equal(app.T.monta([{ data: '2027-02-05', desc: 'Pix para Fulano Souza', valor: -1050 }], 'extrato')[0].fx, 'fb');
 });
 caso('nome desconhecido que é outro gasto entra como gasto', { perfil: { fixos: [ALUGUEL] } }, async app => {
-  await importa(app, 'extrato', ['05/01/2027;Loja X;-1000,00']); app.clica('[data-dnao="0"]'); app.clica('#iOk'); await espera(200);
+  await importa(app, 'extrato', ['05/01/2027;Loja X;-1000,00']); app.clica('[data-dnao="0"]'); app.clica('#iOk'); await pausa(200);
   assert.equal(app.calc('2027-01').fixos, 1000); assert.equal(app.calc('2027-01').gastoVar, 1000);
 });
 caso('parcela com centavos de diferença é a mesma, e vale o valor do banco', { perfil: {} }, async (app, reabrir) => {
@@ -282,4 +282,30 @@ caso('o Início minimalista mostra os mesmos valores e registra a poupança', { 
   assert.equal(app.texto('#bigV'), padrao); assert.match(padrao, /\d/);
   for (const v of [c.fixos, c.cartao, c.margem, c.restante]) assert.ok(app.texto('#main').includes(brl(v)), brl(v));
   app.clica('#jaSep'); assert.ok(!app.$('#folha').classList.contains('hide') || !app.$('#rapido').classList.contains('hide'));
+});
+
+/* ---------- segurar um botão da barra inferior ---------- */
+const tempo = ms => new Promise(r => setTimeout(r, ms));
+const dedo = (app, el, tipo, x = 0) => { const e = new app.w.MouseEvent(tipo, { bubbles: true, cancelable: true, clientX: x, clientY: 0, button: 0 }); Object.assign(e, { pointerId: 1 }); Object.defineProperty(e, 'isPrimary', { value: true }); el.dispatchEvent(e); };
+const segura = async (app, k) => { const b = app.$(`[data-dock="${k}"]`); dedo(app, b, 'pointerdown'); await tempo(460); dedo(app, b, 'pointerup'); b.click(); return [...app.w.document.querySelectorAll('#dial .pills button')]; };
+caso('segurar abre as opções do botão sem trocar de tela, e o toque continua trocando', { perfil: { fixos: [ALUGUEL] } }, async app => {
+  app.w.document.elementFromPoint = () => null; const aberto = () => !app.$('#dial').matches('.hide,.saindo');
+  app.T.ir('inicio');
+  for (const [k, n] of [['inicio', 'Trocar o mês'], ['lancamentos', 'Buscar'], ['+', 'Despesa'], ['cartao', 'Gasto no cartão'], ['planejar', 'Objetivos']]) {
+    const l = await segura(app, k); assert.equal(l.length, 3); assert.equal(l[0].textContent.trim(), n); assert.ok(aberto(), k); assert.equal(app.T.S.view, 'inicio'); app.clica('#dial'); assert.ok(!aberto()); await tempo(420);
+  }
+  app.clica('[data-dock="cartao"]'); assert.equal(app.T.S.view, 'cartao');
+  const b = app.$('[data-dock="planejar"]'); dedo(app, b, 'pointerdown'); dedo(app, b, 'pointermove', 40); await tempo(460); assert.ok(!aberto());
+});
+caso('cada opção da barra inferior leva ao lugar certo', { perfil: { fixos: [ALUGUEL], objetivos: [VIAGEM] } }, async app => {
+  app.w.document.elementFromPoint = () => null; const S = app.T.S, vai = async (k, i) => { (await segura(app, k))[i].click(); await tempo(420); }, folha = () => app.texto('#folha h2');
+  await vai('inicio', 0); assert.equal(folha(), 'Escolha o mês'); await vai('inicio', 1); assert.match(folha(), /^Avisos/); await vai('inicio', 2); assert.equal(S.view, 'fechamento');
+  await vai('lancamentos', 0); assert.equal(app.w.document.activeElement.id, 'lBusca'); await vai('lancamentos', 1); assert.ok(app.$('#sec-previsoes')); await vai('lancamentos', 2); assert.equal(app.$('#iOrig .on').dataset.io, 'extrato');
+  await vai('cartao', 0); assert.equal(S.hot.rap.forma, 'cc'); await vai('cartao', 1); assert.equal(S.sub.cartao, 'usar'); await vai('cartao', 2); assert.equal(app.$('#iOrig .on').dataset.io, 'fatura');
+  await vai('planejar', 0); assert.equal(S.sub.planejar, 'objetivos'); await vai('planejar', 1); assert.equal(S.sub.planejar, 'reserva'); await vai('planejar', 2); assert.equal(S.view + S.sub.metas, 'metasfixos');
+});
+caso('segurar, deslizar até a opção e soltar escolhe com um gesto só', { perfil: { fixos: [ALUGUEL] } }, async app => {
+  const b = app.$('[data-dock="planejar"]'); dedo(app, b, 'pointerdown'); await tempo(460);
+  const alvo = app.w.document.querySelectorAll('#dial .pills button')[1]; app.w.document.elementFromPoint = () => alvo;
+  dedo(app, b, 'pointermove', 5); assert.ok(alvo.classList.contains('alvo')); dedo(app, b, 'pointerup', 5); assert.equal(app.T.S.sub.planejar, 'reserva');
 });
