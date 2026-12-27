@@ -252,7 +252,7 @@ aside nav a .ic{opacity:.8}
 .dial .pills .rec{background:#2f9e5b;border-color:#2f9e5b;color:#fff}
 .dial .pills .des{background:var(--panel);border-color:var(--line);color:var(--ink)}
 @keyframes espiral{0%{transform:translate(0,60px) rotate(-200deg) scale(.2);opacity:0}55%{transform:translate(var(--sx),-8px) rotate(12deg) scale(1.04);opacity:1}100%{transform:none}}
-.aberto .ic{transform:rotate(135deg)}
+
 #fab .ic,.dock .plus .ic{transition:transform .35s cubic-bezier(.2,.8,.25,1.2)}
 @media(prefers-reduced-motion:reduce){.dial,.dial .pills button{animation:none!important}}
 .hide{display:none!important}
@@ -335,7 +335,14 @@ main{padding-bottom:100px}
 @keyframes pilula{from{opacity:0;transform:translateY(14px) scale(.96)}}
 @keyframes pilulaOut{to{opacity:0;transform:translateY(10px) scale(.97)}}
 #fab .ic,.dock .plus .ic{transition:transform .45s var(--ease)}
-.aberto .ic{transform:rotate(45deg)!important}
+:is(#fab,.plus).aberto .ic{transform:rotate(45deg)!important}
+/* segurar um botão da barra inferior abre as opções dele; dá para deslizar o dedo até uma e soltar */
+.dock button{touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.dock button.aberto:not(.plus){color:var(--ink)}
+.dock button.aberto:not(.plus) .ic{transform:translateY(-2px) scale(1.12)}
+.dock button .ic{transition:transform .3s var(--ease)}
+.dial .pills button{white-space:nowrap;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.dial .pills button.alvo{outline:3px solid var(--ink);outline-offset:2px}
 /* avisos, telas e barras */
 .toast:not(.hide){animation:toastIn .45s var(--ease) both}
 .toast.saindo{animation:toastOut .28s ease both}
@@ -662,7 +669,7 @@ aside nav .ns a.on{background:transparent;box-shadow:none}
 <div id="root">
   <div class="skel" aria-label="Carregando seus dados"><div class="sk h"></div><div class="sk big"></div><div class="sk"></div><div class="sk"></div></div>
 </div>
-<div id="dial" class="dial hide"><div class="pills" role="menu" aria-label="O que lançar?"><button role="menuitem" class="des" data-novo="d"><svg class="ic" aria-hidden="true"><use href="#i-bag"/></svg> Despesa</button><button role="menuitem" class="rec" data-novo="r"><svg class="ic" aria-hidden="true"><use href="#i-in"/></svg> Receita</button><button role="menuitem" class="rec" data-novo="g"><svg class="ic" aria-hidden="true"><use href="#i-piggy"/></svg> Guardei</button></div></div>
+<div id="dial" class="dial hide"><div class="pills" role="menu"></div></div>
 <div id="folha" class="sheet hide" role="dialog" aria-modal="true" aria-label="Detalhes"><div class="in"></div></div>
 
 <div id="rapido" class="sheet hide" role="dialog" aria-modal="true" aria-label="Lançar agora"><div class="in"></div></div>
@@ -970,9 +977,9 @@ function render(){
   <nav class="dock" aria-label="Navegação principal">${'<span class="dind" id="dind" aria-hidden="true"></span>'+[['inicio','home','Início'],['lancamentos','list','Lançamentos'],['+','plus','Lançar'],['cartao','card','Cartão'],['planejar','plan','Planejar']].map(([k,ic,n])=>`<button data-dock="${k}" ${k==='+'?'aria-haspopup="menu" aria-expanded="false"':''} class="${k==='+'?'plus':k===v?'on':''}" aria-label="${n}" ${k===v?'aria-current="page"':''}>${I(ic)}${k==='+'?'':n}</button>`).join('')}</nav>`;
   $('#tgl').onclick=()=>menu(!S.menu);$('#veu').onclick=()=>menu(false);
   $('#fab').onclick=()=>abrirDial($('#fab'));
-  document.querySelectorAll('[data-dock]').forEach(b=>b.onclick=()=>{const k=b.dataset.dock;if(k==='+')abrirDial(b);else ir(k)});
+  document.querySelectorAll('[data-dock]').forEach(b=>b.onclick=()=>{if(segurou){segurou=false;return}const k=b.dataset.dock;if(k==='+')abrirDial(b);else{fecharDial();ir(k)}});
   posDock();
-  $('#bBusca').onclick=()=>{S.busca=S.busca||'';ir('lancamentos');setTimeout(()=>{const b=$('#lBusca');if(b)b.focus()},40)};
+  $('#bBusca').onclick=irBusca;
   $('#bAvisos').onclick=abrirAvisos;
   document.querySelectorAll('.temas').forEach(g=>{const k=g.dataset.op,t=g.querySelector('.tTgl');
     t.onclick=()=>{const ab=g.classList.toggle('ab');(S.opAb=S.opAb||{})[k]=ab;t.setAttribute('aria-expanded',ab);g.querySelector('.tg').inert=!ab};
@@ -1268,7 +1275,7 @@ function vLanc(){
     render();setTimeout(()=>$('#lValor')&&$('#lValor').focus(),0);
   };
   ligaLista();
-  $('#lImp').onclick=abrirImportar;
+  $('#lImp').onclick=()=>abrirImportar();
   $('#lBusca').oninput=e=>{S.busca=e.target.value;clearTimeout(vLanc.t);vLanc.t=setTimeout(()=>{vLanc();const b=$('#lBusca');b.focus();b.setSelectionRange(b.value.length,b.value.length)},300)};
 }
 function lancar(o){
@@ -1288,15 +1295,44 @@ function lancar(o){
   S.ym=ym0;
   toast(n>1?`Compra lançada em ${n} parcelas.`:o.tipo==='c'?'Contracheque lançado em '+nomeMes(ym0)+'.':r?'Renda extra adicionada.':'Gasto adicionado.');
 }
-/* ---------- botão + com duas opções ---------- */
-function abrirDial(btn){
-  const d=$('#dial');if(!d.classList.contains('hide')&&!d.classList.contains('saindo')){fecharDial();return}
+/* ---------- opções dos botões da barra inferior ---------- */
+// o + abre as dele com um toque; os outros, ao segurar. Cada opção: [nome, ícone, ação, classe]
+const ATALHOS={
+  '+':['O que lançar?',()=>[['Despesa','bag',()=>abrirRapido('d')],['Receita','in',()=>abrirRapido(cheqDo(ymNow())?'r':'c'),'rec'],['Guardei','piggy',()=>abrirGuardei(),'rec']]],
+  inicio:['Atalhos do Início',()=>[['Trocar o mês','cal',abrirMeses],['Avisos','bell',abrirAvisos],['Fechar o mês','lock',()=>ir('fechamento')]]],
+  lancamentos:['Atalhos de Lançamentos',()=>[['Buscar','search',irBusca],['Previsões do mês','clock',()=>ir('lancamentos:previsoes')],['Importar extrato','in',()=>abrirImportar()]]],
+  cartao:['Atalhos do Cartão',()=>[['Gasto no cartão','plus',()=>abrirRapido('d','cc')],['Quando usar?','target',()=>ir('cartao:usar')],['Importar fatura','in',()=>abrirImportar('fatura')]]],
+  planejar:['Atalhos de Planejar',()=>[['Objetivos','flag',()=>ir('planejar:objetivos')],['Reserva','shield',()=>ir('planejar:reserva')],['Contas fixas','house',()=>ir('metas:fixos')]]]
+};
+function irBusca(){S.busca=S.busca||'';ir('lancamentos');setTimeout(()=>{const b=$('#lBusca');if(b)b.focus()},40)}
+const dialAberto=()=>!$('#dial').matches('.hide,.saindo');
+function abrirDial(btn,k='+'){
+  const d=$('#dial'),pl=d.querySelector('.pills');if(dialAberto()){fecharDial();return}
+  const [nome,ops]=ATALHOS[k],l=ops();pl.setAttribute('aria-label',nome);
+  pl.innerHTML=l.map(([n,ic,,cl])=>`<button role="menuitem" class="${cl||'des'}">${I(ic)} ${n}</button>`).join('');
+  pl.querySelectorAll('button').forEach((b,i)=>b.onclick=()=>{fecharDial();l[i][2]()});
   const r=btn.getBoundingClientRect();
-  d.style.setProperty('--cx',(r.left+r.width/2)+'px');d.style.setProperty('--cy',(innerHeight-r.top+10)+'px');
-  mostrar(d);document.querySelectorAll('[data-dock="+"],#fab').forEach(b=>{b.classList.add('aberto');b.setAttribute('aria-expanded','true')});vibra();
-  setTimeout(()=>{const f=d.querySelector('[data-novo]');if(f)f.focus()},60);
+  d.style.setProperty('--cy',(innerHeight-r.top+10)+'px');mostrar(d);
+  const m=pl.offsetWidth/2+12;d.style.setProperty('--cx',Math.max(m,Math.min(innerWidth-m,r.left+r.width/2))+'px');
+  (k==='+'?document.querySelectorAll('[data-dock="+"],#fab'):[btn]).forEach(b=>{b.classList.add('aberto');if(k==='+')b.setAttribute('aria-expanded','true')});vibra();
+  setTimeout(()=>{const f=pl.querySelector('button');if(f)f.focus({preventScroll:true})},60);
 }
-function fecharDial(){const d=$('#dial');if(!d)return;sair(d,280);document.querySelectorAll('.aberto').forEach(b=>{b.classList.remove('aberto');b.setAttribute('aria-expanded','false')})}
+function fecharDial(){const d=$('#dial');if(!d)return;sair(d,280);document.querySelectorAll('.aberto').forEach(b=>{b.classList.remove('aberto');if(b.hasAttribute('aria-expanded'))b.setAttribute('aria-expanded','false')})}
+$('#dial').onclick=e=>{if(!e.target.closest('.pills button'))fecharDial()};
+// segurou: o dedo abriu as opções, então o clique que vem ao soltar não troca de tela
+let segurou=false;
+{ let seg=null;
+  const larga=()=>{if(seg)clearTimeout(seg.t);document.querySelectorAll('.pills .alvo').forEach(b=>b.classList.remove('alvo'));seg=null};
+  const sob=e=>{const x=document.elementFromPoint(e.clientX,e.clientY);return x&&x.closest('#dial .pills button')};
+  document.addEventListener('pointerdown',e=>{larga();segurou=false;const b=e.target.closest&&e.target.closest('[data-dock]');if(!b||e.button||!e.isPrimary)return;
+    seg={id:e.pointerId,x:e.clientX,y:e.clientY,t:setTimeout(()=>{if(!seg)return;segurou=seg.abriu=true;if(!dialAberto())abrirDial(b,b.dataset.dock)},420)}});
+  document.addEventListener('pointermove',e=>{if(!seg||e.pointerId!==seg.id)return;
+    if(!seg.abriu){if(Math.hypot(e.clientX-seg.x,e.clientY-seg.y)>12)larga();return}
+    const a=sob(e);document.querySelectorAll('#dial .pills button').forEach(b=>b.classList.toggle('alvo',b===a))});
+  document.addEventListener('pointerup',e=>{if(!seg||e.pointerId!==seg.id)return;const a=seg.abriu&&sob(e);if(seg.abriu)setTimeout(()=>{segurou=false},400);larga();if(a)a.click()});
+  document.addEventListener('pointercancel',larga);
+  document.addEventListener('contextmenu',e=>{if(e.target.closest&&e.target.closest('.dock'))e.preventDefault()});
+}
 /* ---------- lançamento rápido ---------- */
 // liga (ou desliga, sem id) o lançamento rápido a uma previsão; o valor pago entra no lugar dela
 function ligaFixaRap(Q,id){
@@ -1352,10 +1388,10 @@ function abrirGuardei(o={}){
     toast(t==='g'?`${brl(v)} em ${nomeDest(dest)}.`:`${brl(v)} saíram de ${nomeDest(dest)}.`,'Desfazer',()=>{it?atualizaItens([it]):removeItens(novos.map(i=>i.id));render()})};
   if($('#gDel'))$('#gDel').onclick=()=>{fecharFolha();S.ym=it.data.slice(0,7);excluir(it.id)};
 }
-function abrirRapido(tipo){
+function abrirRapido(tipo,forma){
   fecharDial();
   const p=P(),Q=S.hot.rap=S.hot.rap||{tipo:'d',valor:'',desc:'',cat:p.cats[0].id,forma:'pix',parc:1,mot:'comod',emerg:false};
-  if(typeof tipo==='string')Q.tipo=tipo;
+  if(typeof tipo==='string')Q.tipo=tipo;if(forma)Q.forma=forma;
   if(!p.cats.some(c=>c.id===Q.cat))Q.cat=p.cats[0].id;
   Q.dia=Q.dia||'hoje';
   const sh=$('#rapido');mostrar(sh);
@@ -2302,7 +2338,7 @@ function monta(brutas,origem){
     return{ok:!!upd||b.ok!==false&&!ja&&!fixa&&!(origem==='fatura'&&/pagamento (recebido|efetuado)|estorno/i.test(b.desc)),dup:!!ja,upd,duv:duv?duv.id:'',fixa,nota,tipo,data:b.data,desc:String(b.desc).slice(0,80)||'Sem descrição',valor:v,cat:fx?catFixa(fx,b.desc):cat,fx:fx?fx.id:'',forma,ref:b.ref||'',parc:tipo==='d'&&b.parc&&b.parc.n>1?b.parc:null};
   }).filter(Boolean);
 }
-function abrirImportar(){
+function abrirImportar(qual){
   const p=P(),st={origem:'extrato',linhas:[]};
   const sh=abrirFolha(`<div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">Importar vários lançamentos</h2><button class="link" data-fx>Fechar</button></div>
   <div><label>O que você vai importar?</label><div class="chips" role="radiogroup" id="iOrig">${[['extrato','Extrato da conta'],['fatura','Fatura do cartão'],['modelo','Planilha modelo']].map(([k,n])=>`<button type="button" class="chip ${k==='extrato'?'on':''}" data-io="${k}" role="radio" aria-checked="${k==='extrato'}">${n}</button>`).join('')}</div></div>
@@ -2390,7 +2426,7 @@ function abrirImportar(){
     const ym=sel.map(i=>i.data.slice(0,7)).sort().slice(-1)[0];
     setTimeout(()=>{fecharFolha();S.ym=ym;S.lConf=novos.length>0;S.busca='';render();toast(novos.length+(novos.length===1?' lançamento importado':' lançamentos importados')+(subst.length?` e ${subst.length} ${subst.length>1?'parcelas atualizadas':'parcela atualizada'}`:'')+(fut.length?` e ${fut.length} ${fut.length>1?'parcelas futuras':'parcela futura'}`:'')+'. Confira abaixo.','Desfazer',()=>{removeItens(todos.map(i=>i.id));if(subst.length)atualizaItens(subst.map(x=>x[0]));render()})},reduz()?150:650);
   };
-  prev();
+  if(qual)origem(qual);prev();
 }
 /* ---------- guia: como categorizar os gastos ---------- */
 const GUIA={
@@ -2690,7 +2726,6 @@ function vMetas(){
 
 }
 
-$('#dial').onclick=e=>{const b=e.target.closest('[data-novo]');if(b&&b.dataset.novo==='g'){fecharDial();abrirGuardei()}else if(b)abrirRapido(b.dataset.novo==='r'?(cheqDo(ymNow())?'r':'c'):'d');else fecharDial()};
 
 CF.iniciar({boot,marca,toast,S,icone,loginPts});
 }
