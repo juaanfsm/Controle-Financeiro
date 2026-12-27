@@ -267,3 +267,19 @@ caso('todas as telas abrem com todos os tipos de dado', { perfil: { ...ANTIGO.pe
     app.T.S.ym = ym; app.T.S.lTab = ym === '2027-01' ? 'r' : 'd'; app.T.ir(v); assert.ok(app.texto('#main').length > 50, v); assert.doesNotMatch(app.texto('#main'), /undefined|NaN|\[object/, v + ' ' + ym);
   }
 });
+
+/* ---------- tema e layout ---------- */
+caso('tema e layout são independentes e voltam iguais da planilha', { perfil: { fixos: [ALUGUEL] } }, async (app, reabrir) => {
+  const raiz = a => { const d = a.w.document.documentElement.dataset; return d.tema + d.layout; };
+  assert.equal(raiz(app), 'AP');
+  app.clica('[data-op="tema"] [data-v="G"]'); assert.equal(raiz(app), 'GP'); app.clica('[data-op="layout"] [data-v="M"]'); assert.equal(raiz(app), 'GM');
+  app = await reabrir(); assert.equal(raiz(app), 'GM');
+  app.clica('[data-op="tema"] [data-v="C"]'); assert.equal(raiz(app), 'CM'); app.clica('[data-op="layout"] [data-v="P"]'); app = await reabrir(); assert.equal(raiz(app), 'CP');
+});
+caso('o Início minimalista mostra os mesmos valores e registra a poupança', { perfil: { fixos: [ALUGUEL], teto: 500 }, itens: [{ data: '2027-01-03', valor: 300, forma: 'cc' }] }, app => {
+  app.T.ir('inicio'); const padrao = app.texto('#bigV');
+  app.T.P().layout = 'M'; app.T.render(); const c = app.calc('2027-01'), brl = v => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+  assert.equal(app.texto('#bigV'), padrao); assert.match(padrao, /\d/);
+  for (const v of [c.fixos, c.cartao, c.margem, c.restante]) assert.ok(app.texto('#main').includes(brl(v)), brl(v));
+  app.clica('#jaSep'); assert.ok(!app.$('#folha').classList.contains('hide') || !app.$('#rapido').classList.contains('hide'));
+});

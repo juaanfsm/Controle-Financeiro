@@ -218,7 +218,7 @@ const MOT_EST = { emerg: 'Emergência (saúde, família)', imprev: 'Imprevisto (
 const DECISAO = { ok: 'Meta cumprida', compensar: 'Compensar no mês seguinte', reserva: 'Sem compensação' };
 const DECISAO_ANTIGA = { 'Compensar nos próximos meses': 'compensar', 'Coberto pela reserva': 'reserva' };
 const CFG = { nome: 'Nome', renda: 'Renda mensal líquida', poupPct: 'Meta de poupança (%)', reserva: 'Reserva inicial', teto: 'Teto mensal do cartão', criado: 'Criado em',
-  tema: 'Tema do app', resMeses: 'Reserva: meta em meses', pausa: 'Espera de 24 h a partir de (R$)', poupDesde: 'Meta de poupança desde',
+  tema: 'Tema do app', layout: 'Layout do app', resMeses: 'Reserva: meta em meses', pausa: 'Espera de 24 h a partir de (R$)', poupDesde: 'Meta de poupança desde',
   separados: 'Poupança separada nos meses', movObj: 'Guardado em objetivos (sai da reserva)', desistiu: 'Economizado com a espera de 24 h', semAnuais: 'Sem despesas do ano', passosOk: 'Esconder primeiros passos', catsV: 'Versão das categorias', fixasV: 'Versão das contas fixas',
   guiaCc: 'Guia do cartão (dados do app)' };
 const lerJson = s => { try { const o = JSON.parse(s); return o && typeof o === 'object' ? o : undefined; } catch (e) { return undefined; } };
@@ -277,7 +277,7 @@ async function carregar() {
       fixos: com('fixos', 1, (r, i) => ({ id: String(r[0] || 'f' + i), nome: String(r[1]).trim(), valor: numero(r[2]), cartao: sim(r[3]), alias: String(r[4]).split(';').map(s => s.trim()).filter(Boolean) })),
       fech, meses,
       baseLog: com('log', 0, r => ({ em: typeof r[0] === 'number' ? horaDe(r[0]) : String(r[0]), antes: r[1] === '' ? null : numero(r[1]), depois: r[2] === '' ? null : numero(r[2]), desde: mesDe(r[3]), motivo: String(r[4]) })),
-      tema: String(cfg[CFG.tema] || 'A'), resMeses: val('resMeses', 0), pausa: val('pausa', 300), poupDesde: iso(cfg[CFG.poupDesde]),
+      tema: String(cfg[CFG.tema] || 'A'), layout: String(cfg[CFG.layout] || 'P'), resMeses: val('resMeses', 0), pausa: val('pausa', 300), poupDesde: iso(cfg[CFG.poupDesde]),
       separados: String(cfg[CFG.separados] ?? '').split(/[,;\s]+/).filter(m => /^\d{4}-\d{2}$/.test(m)),
       movObj: val('movObj', 0), desistiu: val('desistiu', 0), semAnuais: sim(cfg[CFG.semAnuais]), passosOk: sim(cfg[CFG.passosOk]), catsV: val('catsV', 0), fixasV: val('fixasV', 0), guiaCc: lerJson(cfg[CFG.guiaCc]),
       objetivos: com('obj', 1, (r, i) => ({ id: String(r[0] || 'o' + i), nome: String(r[1]).trim(), valor: numero(r[2]), prazo: mesDe(r[3]), guardado: numero(r[4]) })),
@@ -339,7 +339,7 @@ const OPS = {
     const pat = []; Object.keys(p.patrim || {}).sort().forEach(a => (p.patrim[a] || []).forEach(x => pat.push([Number(a), TIPO_PAT[x.tipo] || TIPO_PAT.bem, x.nome, x.valor])));
     const T = {
       config: [[CFG.nome, p.nome], [CFG.renda, p.renda], [CFG.poupPct, p.poupPct], [CFG.reserva, p.reserva], [CFG.teto, p.teto], [CFG.criado, p.criado || hojeIso()],
-        [CFG.tema, p.tema || 'A'], [CFG.resMeses, p.resMeses || ''], [CFG.pausa, p.pausa == null ? 300 : p.pausa], [CFG.poupDesde, p.poupDesde || ''],
+        [CFG.tema, p.tema || 'A'], [CFG.layout, p.layout || 'P'], [CFG.resMeses, p.resMeses || ''], [CFG.pausa, p.pausa == null ? 300 : p.pausa], [CFG.poupDesde, p.poupDesde || ''],
         [CFG.separados, (p.separados || []).join(', ')], [CFG.movObj, p.movObj || 0], [CFG.desistiu, p.desistiu || 0], [CFG.semAnuais, p.semAnuais ? 'Sim' : ''], [CFG.passosOk, p.passosOk ? 'Sim' : ''], [CFG.catsV, p.catsV || ''], [CFG.fixasV, p.fixasV || ''],
         [CFG.guiaCc, p.guiaCc ? JSON.stringify(p.guiaCc) : '']],
       cats: p.cats.map(c => [c.id, c.nome, c.pct, TIPO_CAT[c.tipo] || '']),
