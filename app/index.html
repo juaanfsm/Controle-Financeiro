@@ -13,7 +13,7 @@
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="apple-touch-icon" sizes="180x180" href="icone-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700&family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&family=Nunito:wght@400;600;700;800&family=Sora:wght@400;500;600;700&family=Figtree:wght@400;500;600;700;800&family=Source+Serif+4:wght@600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700&family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&family=Nunito:wght@400;600;700;800&family=Sora:wght@400;500;600;700&family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;
 --bg:light-dark(#e9eff6,#16202b);--panel:light-dark(#f8fafd,#1d2a38);--ink:light-dark(#23384f,#dbe6f1);--mute:light-dark(#61758c,#91a5ba);
@@ -33,8 +33,7 @@
 :root[data-tema=F]{--fb:Figtree,system-ui,sans-serif;--fh:var(--fb);
 --bg:light-dark(#ffffff,#0f1012);--panel:light-dark(#f5f6f8,#1a1b1e);--ink:light-dark(#111418,#f0f1f3);--mute:light-dark(#6b7178,#a0a5ab);--line:light-dark(#e3e5e8,#2a2c30);
 --dark:light-dark(#111418,#26282c);--side:light-dark(#f7f8f9,#141518);--sideOn:light-dark(#e9ebee,#26282c);--track:light-dark(#e9ebee,#2a2c30);--fill:light-dark(#111418,#f0f1f3);--btn:light-dark(#111418,#f0f1f3);--onBtn:light-dark(#fff,#111418)}
-:root[data-tema=G]{--fb:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--fh:var(--fb);--ft:ui-serif,"Source Serif 4",Georgia,serif;
---bg:light-dark(#fcfcfd,#101012);--panel:light-dark(#ffffff,#1b1b1e);--ink:light-dark(#141416,#f1f1f3);--mute:light-dark(#66666c,#a2a2a9);--line:light-dark(#e2e2e6,#303035);
+:root[data-tema=G]{--bg:light-dark(#fcfcfd,#101012);--panel:light-dark(#ffffff,#1b1b1e);--ink:light-dark(#141416,#f1f1f3);--mute:light-dark(#66666c,#a2a2a9);--line:light-dark(#e2e2e6,#303035);
 --dark:light-dark(#1b1b1e,#2a2a2f);--side:light-dark(#fcfcfd,#151517);--sideOn:light-dark(#ececef,#2b2b30);--track:light-dark(#f1f1f4,#26262a);--fill:light-dark(#2f6fd6,#7fb0ff);--btn:light-dark(#141416,#f1f1f3);--onBtn:light-dark(#fff,#141416);
 --red:light-dark(#c2453a,#ff8f85);--redSoft:light-dark(#fbecea,#3a2422);
 --vd:color-mix(in srgb,var(--panel) 62%,transparent);--vdB:light-dark(#0000001c,#ffffff24);--vdS:inset 0 1px 0 light-dark(#fff,#ffffff1a),0 4px 18px light-dark(#0000000f,#00000059)}
@@ -542,7 +541,6 @@ aside nav .ns a.on{background:transparent;box-shadow:none}
  .lin.cat .pc{max-width:110px}
 }
 /* ===== tema Vidro: peças flutuantes translúcidas, e o conteúdo some desfocado embaixo do topo ===== */
-:root[data-tema=G] :is(.cab h1,.brand,#main h1.pt,.lgTop h1){font-family:var(--ft);font-weight:600;letter-spacing:-.015em}
 :root[data-tema=G] .top{background:none;border:0}
 :root[data-tema=G] .top::before{content:"";position:absolute;z-index:-1;inset:0 0 -26px;pointer-events:none;background:linear-gradient(var(--bg) 20%,transparent);-webkit-backdrop-filter:blur(9px);backdrop-filter:blur(9px);-webkit-mask-image:linear-gradient(#000 62%,transparent);mask-image:linear-gradient(#000 62%,transparent)}
 :root[data-tema=G] :is(.tgl,.mes,.top .rb,.dock,.subnav button:not(.on),.pbar,.dial .des){background:var(--vd);border:1px solid var(--vdB);-webkit-backdrop-filter:blur(8px) saturate(180%);backdrop-filter:blur(8px) saturate(180%);box-shadow:var(--vdS)}
