@@ -309,3 +309,21 @@ caso('segurar, deslizar até a opção e soltar escolhe com um gesto só', { per
   const alvo = app.w.document.querySelectorAll('#dial .pills button')[1]; app.w.document.elementFromPoint = () => alvo;
   dedo(app, b, 'pointermove', 5); assert.ok(alvo.classList.contains('alvo')); dedo(app, b, 'pointerup', 5); assert.equal(app.T.S.sub.planejar, 'reserva');
 });
+
+/* ---------- tela de trás parada com algo aberto por cima ---------- */
+// true: o app deixou o gesto passar; false: segurou
+const desliza = (app, el, dy) => { let e; for (const [tipo, y] of [['touchstart', 300], ['touchmove', 300 - dy]]) { e = new app.w.Event(tipo, { bubbles: true, cancelable: true }); e.touches = [{ clientX: 100, clientY: y }]; el.dispatchEvent(e); } return !e.defaultPrevented; };
+// o navegador simulado não mede nem aplica a folha de estilo: a altura e a rolagem vêm do teste
+const altura = (el, tudo, vis) => { el.style.overflowY = 'auto'; Object.defineProperty(el, 'scrollHeight', { value: tudo, configurable: true }); Object.defineProperty(el, 'clientHeight', { value: vis, configurable: true }); };
+caso('com avisos, mês, atalhos ou menu abertos, deslizar não rola a tela de trás', { perfil: { fixos: [ALUGUEL] } }, async app => {
+  const $ = app.$, solta = () => desliza(app, $('#main'), 50); app.w.innerWidth = 390;
+  app.T.ir('inicio'); assert.ok(solta());
+  for (const b of ['#bAvisos', '#bMes']) {
+    app.clica(b); const p = $('#folha .in'), h = $('#folha h2'); altura(p, 500, 500); assert.ok(!desliza(app, $('#folha'), 50)); assert.ok(!desliza(app, h, 50), b);
+    altura(p, 900, 500); p.scrollTop = 0; assert.ok(desliza(app, h, 50)); assert.ok(!desliza(app, h, -50)); p.scrollTop = 400; assert.ok(!desliza(app, h, 50)); assert.ok(desliza(app, h, -50));
+    app.clica('#folha [data-fx]'); await tempo(380); assert.ok(solta());
+  }
+  app.clica('[data-dock="+"]'); assert.ok(!desliza(app, $('#dial'), 50)); app.clica('#dial'); await tempo(320); assert.ok(solta());
+  app.clica('#tgl'); const m = $('#menu .in'); altura(m, 900, 500); assert.ok(!desliza(app, $('#veu'), 50)); assert.ok(desliza(app, m, 50)); assert.ok(!desliza(app, m, -50));
+  app.clica('#veu'); assert.ok(solta());
+});

@@ -315,6 +315,9 @@ main{padding-bottom:100px}
  .dock .dind.pronto{opacity:1;transition:opacity .2s ease}
  .dock button{position:relative;z-index:1;transition:color .3s ease}
 }
+/* chegar ao fim da rolagem de um painel não rola a tela de trás */
+.sheet .in,aside .in{overscroll-behavior:contain}
+@media(max-width:820px){aside{height:100dvh}}
 /* folhas: entram e saem com a mesma calma */
 .sheet{background:#0008;animation:veuIn .35s ease both}
 .sheet .in{animation:sheetIn .5s var(--ease) both}
@@ -1024,6 +1027,35 @@ function abrirMeses(){
     g.querySelectorAll('[data-ym]').forEach(b=>b.onclick=()=>escolher(b.dataset.ym,b))};
   draw();$('#yPrev').onclick=()=>{y--;draw(-1)};$('#yNext').onclick=()=>{y++;draw(1)};
   $('#mHoje').onclick=()=>{const n=ymNow();if(+n.slice(0,4)!==y){y=+n.slice(0,4);draw()}escolher(n,g.querySelector(`[data-ym="${n}"]`))};
+}
+/* ---------- tela de trás parada enquanto há algo aberto por cima ---------- */
+// a camada de cima e a parte dela que pode rolar
+function camada(){
+  const sh=['#rapido','#folha'].map(s=>$(s)).find(x=>!x.classList.contains('hide'));if(sh)return {rola:sh.querySelector('.in')};
+  if(!$('#dial').classList.contains('hide'))return {};
+  const s=$('.shell');return s&&innerWidth<=820&&!s.classList.contains('fechado')?{rola:$('#menu .in')}:null;
+}
+// dx e dy: para onde o conteúdo anda (positivo = para o fim)
+function podeRolar(alvo,dx,dy,lim){
+  if(!lim||!lim.contains(alvo))return false;
+  const v=Math.abs(dy)>=Math.abs(dx),d=v?dy:dx;
+  for(let e=alvo;e;e=e.parentElement){
+    const max=v?e.scrollHeight-e.clientHeight:e.scrollWidth-e.clientWidth,pos=v?e.scrollTop:e.scrollLeft;
+    if(max>1&&/auto|scroll/.test(getComputedStyle(e)[v?'overflowY':'overflowX'])&&(d>0?pos<max-1:pos>0))return true;
+    if(e===lim)return false;
+  }
+  return false;
+}
+{ let g=null;
+  // com o teclado aberto ou a tela ampliada, arrastar é o jeito de alcançar o que ficou escondido
+  const livre=()=>{const vv=window.visualViewport;return !!vv&&(vv.scale>1.01||document.documentElement.clientHeight-vv.height>120)};
+  document.addEventListener('touchstart',e=>{g=e.touches.length===1?{x:e.touches[0].clientX,y:e.touches[0].clientY}:null},{passive:true});
+  document.addEventListener('touchmove',e=>{
+    if(!g||e.touches.length!==1)return;const c=camada();if(!c)return;
+    if(g.para==null){const t=e.touches[0],dx=g.x-t.clientX,dy=g.y-t.clientY;if(!dx&&!dy)return;
+      g.para=!podeRolar(e.target,dx,dy,c.rola)&&!(c.rola&&c.rola.contains(e.target)&&livre())}
+    if(g.para&&e.cancelable)e.preventDefault()},{passive:false});
+  document.addEventListener('wheel',e=>{if(e.ctrlKey)return;const c=camada();if(c&&!podeRolar(e.target,e.deltaX,e.deltaY,c.rola))e.preventDefault()},{passive:false});
 }
 /* ---------- folhas (sobem de baixo) ---------- */
 function arrastar(sh,fechar){
