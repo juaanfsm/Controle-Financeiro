@@ -186,6 +186,77 @@ caso('excluir ou mudar a renda extra acompanha o objetivo', { perfil: { objetivo
   app.T.S.ym = '2027-01'; app.T.excluir(por(app, 'Bônus').id); assert.equal(g(), 0); assert.equal(app.itens().length, 0);
 });
 
+/* ---------- divisão da poupança por prioridade ---------- */
+const obj = (id, valor, parte, op = {}) => ({ id, nome: { a: 'Curso', b: 'Moto', c: 'Reforma' }[id], valor, prazo: '2028-01', guardado: 0, parte, ...op });
+const TRES = (op = {}) => ({ perfil: { objetivos: [obj('a', 1000, 70, op.a), obj('b', 2000, 20, op.b), obj('c', 5000, 10, op.c)], ...op.perfil }, itens: op.itens || [] });
+const tem = app => Object.fromEntries(app.T.P().objetivos.map(o => [o.id, app.T.guardadoEm(o)]));
+const guarda = (app, v, dest) => { app.T.abrirGuardei(); app.poe('#gV', v); if (dest != null) app.poe('#gO', dest); app.$('#gF').requestSubmit(); };
+const partes = l => JSON.parse(JSON.stringify(l.map(x => [x.dest, x.v])));
+caso('sem percentuais nada muda: o guardado vai para a reserva e a divisão não aparece', { perfil: { objetivos: [VIAGEM] } }, app => {
+  app.T.abrirGuardei(); assert.equal(app.$('#gO').value, ''); assert.equal(app.$('#gO [value="*"]'), null);
+  app.poe('#gV', '100,00'); app.$('#gF').requestSubmit(); assert.equal(app.T.reservaAtual(), 1100); assert.equal(app.itens()[0].ref, undefined);
+  app.T.ir('planejar:objetivos'); assert.equal(app.$('#oDivide'), null, 'com um objetivo só não há o que dividir');
+});
+caso('a sugestão segue a ordem dos prazos, é editável e volta igual da planilha', { perfil: { objetivos: [obj('a', 1000, undefined, { prazo: '2029-01' }), obj('b', 2000, undefined, { prazo: '2028-01' }), obj('c', 5000, undefined, { prazo: '2030-01' })] } }, async (app, reabrir) => {
+  app.T.ir('planejar:objetivos'); app.clica('#oDivide');
+  const nomes = () => [...app.w.document.querySelectorAll('#dL b')].map(b => b.textContent).filter(x => /^\d\. /.test(x)), pcs = () => [...app.w.document.querySelectorAll('[data-dp]')].map(e => +e.value);
+  assert.deepEqual(nomes(), ['1. Moto', '2. Curso', '3. Reforma']); assert.deepEqual(pcs(), [70, 20, 10]);
+  app.clica('[data-dm="0"][data-dd="1"]'); assert.deepEqual(nomes(), ['1. Curso', '2. Moto', '3. Reforma']); assert.deepEqual(pcs(), [20, 70, 10]);
+  app.poe('[data-dp="0"]', '40'); app.$('#dF').requestSubmit(); assert.match(app.texto('#dR'), /120%.*máximo é 100%/); assert.equal(app.T.P().objetivos[0].parte, undefined, 'acima de 100% não salva');
+  app.poe('[data-dp="1"]', '50'); app.$('#dF').requestSubmit(); app = await reabrir();
+  assert.deepEqual(app.T.P().objetivos.map(o => o.id + o.parte).join(), 'a40,b50,c10'); assert.deepEqual(app.plan.linhas('Objetivos').map(l => l[5]), [40, 50, 10]);
+  app.T.ir('planejar:objetivos'); app.clica('#oDivide'); app.clica('#dNao'); app = await reabrir(); assert.equal(app.T.P().objetivos[0].parte, undefined);
+});
+caso('Guardei divide qualquer valor, soma exata, e excluir uma parte tira todas', TRES(), async (app, reabrir) => {
+  guarda(app, '333,33'); app = await reabrir(); assert.deepEqual(tem(app), { a: 233.33, b: 66.67, c: 33.33 }); assert.equal(app.calc('2027-01').guardado, 333.33);
+  app.T.S.ym = '2027-01'; app.T.excluir(app.itens()[1].id); assert.equal(app.itens().length, 0); app.clica('#toast button'); assert.equal(app.calc('2027-01').guardado, 333.33);
+  app.T.excluirVarios([app.itens()[0].id]); assert.equal(app.itens().length, 0);
+});
+caso('os centavos sempre fecham com o valor guardado', TRES({ a: { parte: 33.33 }, b: { parte: 33.33 }, c: { parte: 33.33 } }), app => {
+  for (const v of [0.01, 0.02, 0.05, 1, 10.01, 99.99, 1234.57, 7999, 8000, 9000]) assert.equal(Math.round(app.T.dividir(v).reduce((a, x) => a + x.v, 0) * 100), Math.round(v * 100), String(v));
+});
+caso('objetivo que fecha recebe só o que falta e passa a parte para o próximo', TRES({ a: { guardado: 950 } }), app => {
+  assert.deepEqual(partes(app.T.dividir(100)), [['a', 50], ['b', 40], ['c', 10]]);
+  guarda(app, '100,00'); assert.deepEqual(partes(app.T.dividir(100)), [['b', 90], ['c', 10]]);
+  // tirar do objetivo concluído faz ele voltar a receber
+  app.T.abrirGuardei(); app.clica('[data-gt="u"]'); app.poe('#gV', '300,00'); app.poe('#gO', 'a'); app.$('#gF').requestSubmit();
+  assert.deepEqual(partes(app.T.dividir(100)), [['a', 70], ['b', 20], ['c', 10]]);
+});
+caso('Tirei não oferece dividir: sai de um lugar só', TRES(), app => {
+  app.T.abrirGuardei(); assert.equal(app.$('#gO').value, '*'); app.clica('[data-gt="u"]'); assert.equal(app.$('#gO').value, ''); assert.equal(app.$('#gO [value="*"]').disabled, true);
+  app.poe('#gV', '50,00'); app.$('#gF').requestSubmit(); assert.equal(app.T.reservaAtual(), 950); assert.equal(app.itens().length, 1);
+});
+caso('percentuais abaixo de 100% deixam o resto na reserva; tudo concluído também', TRES({ b: { parte: 0 } }), app => {
+  guarda(app, '100,00'); assert.deepEqual(tem(app), { a: 70, b: 0, c: 10 }); assert.equal(app.T.reservaAtual(), 1020);
+  assert.deepEqual(partes(app.T.dividir(9000)), [['a', 930], ['b', 2000], ['c', 4270], ['', 1800]]);
+});
+caso('dinheiro que já estava na reserva passa para os objetivos sem mudar o total', TRES(), app => {
+  app.T.abrirGuardei(); app.poe('#gV', '200,00'); app.$('#gM').checked = true; app.$('#gF').requestSubmit();
+  assert.deepEqual(tem(app), { a: 140, b: 40, c: 20 }); assert.equal(app.T.reservaAtual(), 800); assert.equal(app.calc('2027-01').guardado, 0);
+  app.T.excluir(app.itens()[0].id); assert.equal(app.T.reservaAtual(), 1000); assert.equal(app.itens().length, 0);
+});
+caso('remover um objetivo passa a parte dele adiante, e Desfazer devolve a ordem', TRES(), app => {
+  app.T.ir('planejar:objetivos'); app.clica('[data-ox="a"]'); assert.deepEqual(partes(app.T.dividir(100)), [['b', 90], ['c', 10]]);
+  app.clica('#toast button'); assert.deepEqual(app.T.P().objetivos.map(o => o.id + o.parte).join(), 'a70,b20,c10');
+});
+caso('renda extra dividida acompanha a edição e a exclusão', TRES(), app => {
+  app.T.lancar({ tipo: 'r', data: '2027-01-05', valor: 1000, desc: 'Bônus', pr: 80, dest: '*' }); assert.deepEqual(tem(app), { a: 560, b: 160, c: 80 });
+  edita(app, 'Bônus', { '#eValor': '500,00' }); assert.deepEqual(tem(app), { a: 280, b: 80, c: 40 });
+  app.T.S.ym = '2027-01'; app.T.excluir(por(app, 'Bônus').id); assert.equal(app.itens().length, 0);
+});
+caso('fechamento guarda menos que a meta: divide o que foi guardado, e reabrir desfaz', { ...TRES(), itens: [{ data: '2026-12-05', valor: 100 }] }, async (app, reabrir) => {
+  app.T.ir('fechamento:2026-12'); app.poe('#fReal', '300,00'); assert.equal(app.$('#fDest').value, '*'); assert.match(app.texto('#fDiv'), /Curso R\$\s210,00/); app.clica('#fechar'); app = await reabrir();
+  assert.deepEqual(tem(app), { a: 210, b: 60, c: 30 }); assert.equal(app.calc('2026-12').poupado, 300); assert.equal(app.T.reservaAtual(), 1000);
+  app.T.ir('fechamento:2026-12'); app.clica('#reabrir'); assert.deepEqual(tem(app), { a: 0, b: 0, c: 0 });
+});
+caso('fechamento no vermelho sai da reserva, sem dividir', { ...TRES(), itens: [{ data: '2026-12-05', valor: 5400, emerg: true }] }, app => {
+  app.T.ir('fechamento:2026-12'); assert.equal(app.$('#fDest').value, ''); app.poe('[data-mot="outros"]', 'imprev'); app.clica('#fechar'); assert.equal(app.T.reservaAtual(), 600); assert.equal(app.itens().filter(i => i.tipo === 'u').length, 1);
+});
+caso('a tela mostra percentual, valor pela meta e quando cada um fecha', TRES({ a: { prazo: '2027-02' } }), app => {
+  app.T.ir('planejar:objetivos'); // meta de 500: 350 + 100 + 50 por mês; o Curso fecha no 3º mês
+  assert.match(app.texto('[data-parte="a"]'), /70% · R\$\s350,00 por mês · fecha perto de abril de 2027, depois do prazo/i); assert.match(app.texto('[data-parte="b"]'), /R\$\s100,00 por mês/);
+});
+
 /* ---------- fechamento: consolida os valores ---------- */
 const DEZ = { perfil: { fixos: [ALUGUEL], objetivos: [VIAGEM] }, itens: [{ data: '2026-12-05', desc: 'Mercado', valor: 100 }] };
 const abreFech = app => app.T.ir('fechamento:2026-12');

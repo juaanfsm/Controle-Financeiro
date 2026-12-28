@@ -3,7 +3,7 @@ import { JSDOM, VirtualConsole } from 'jsdom';
 import { google, ler } from './planilhas.mjs';
 
 export const HOJE = '2027-01-08';
-const DE_DENTRO = 'S,P,calc,previsoes,reservaAtual,guardadoEm,compensacao,lancar,excluir,monta,interpretar,todosItens,abrirEditar,abrirImportar,abrirRapido,abrirPrev,abrirGuardei,lerSantanderFaturaPDF,render,ir,avisos';
+const DE_DENTRO = 'S,P,calc,previsoes,reservaAtual,guardadoEm,compensacao,lancar,excluir,excluirVarios,dividir,monta,interpretar,todosItens,abrirEditar,abrirImportar,abrirRapido,abrirPrev,abrirGuardei,lerSantanderFaturaPDF,render,ir,avisos';
 
 function troca(html, de, para) {
   if (html.split(de).length !== 2) throw new Error('O app mudou: não achei ' + de);
