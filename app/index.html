@@ -677,8 +677,8 @@ aside nav .ns a.on{background:transparent;box-shadow:none}
 
 <div id="rapido" class="sheet hide" role="dialog" aria-modal="true" aria-label="Lançar agora"><div class="in"></div></div>
 <div id="toast" class="toast hide" role="status"></div>
-<script src="config.js?v=5ae4034c1e"></script>
-<script src="google.js?v=5ae4034c1e"></script>
+<script src="config.js?v=b45518b9da"></script>
+<script src="google.js?v=b45518b9da"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -885,6 +885,40 @@ function calc(ym){
 /* ---------- dinheiro guardado: a soma do que foi registrado ---------- */
 const somaGuarda=dest=>{const ob=new Set(P().objetivos.map(o=>o.id));return R(todosItens().filter(i=>GUARDA(i.tipo)&&(ob.has(i.dest)?i.dest:'')===dest).reduce((a,i)=>a+(i.tipo==='g'?i.valor:-i.valor),0))};
 const guardadoEm=o=>R((+o.guardado||0)+somaGuarda(o.id));
+/* ---------- divisão da poupança por prioridade ---------- */
+// a ordem é a da lista de objetivos e "parte" é o percentual de cada um. O que falta para 100% é da reserva.
+// Objetivo concluído não recebe: a parte dele vai para o primeiro da lista que ainda não fechou. Sem percentual nenhum, nada muda no app
+const DIVIDE='*',faltaEm=o=>R(Math.max(0,o.valor-guardadoEm(o)));
+const divideOn=()=>P().objetivos.some(o=>o.parte>0)&&P().objetivos.some(o=>faltaEm(o)>0);
+// l: [{parte, falta}] na ordem; devolve quanto vai para cada um e o resto, que fica na reserva
+function reparte(v,l){
+  const tot=l.reduce((a,x)=>a+(+x.parte||0),0),base=Math.max(100,tot),q=l.map(x=>R(v*(+x.parte||0)/base)),resto=R(v*(base-tot)/base);
+  // centavos do arredondamento e o que não cabe em quem já fechou passam adiante
+  let passa=R(v-resto-q.reduce((a,x)=>a+x,0));
+  l.forEach((x,i)=>{if(q[i]>x.falta){passa=R(passa+q[i]-x.falta);q[i]=x.falta}});
+  if(passa<0){const i=q.findIndex(x=>x>=-passa);q[i]=R(q[i]+passa);passa=0}
+  l.forEach((x,i)=>{const cabe=Math.min(passa,R(x.falta-q[i]));if(cabe>0){q[i]=R(q[i]+cabe);passa=R(passa-cabe)}});
+  return{q,resto:R(resto+passa)};
+}
+// divide um valor guardado: [{dest, v}], só com o que recebeu algo
+function dividir(v){
+  const l=P().objetivos,{q,resto}=reparte(v,l.map(o=>({parte:o.parte,falta:faltaEm(o)})));
+  return[...l.map((o,i)=>({dest:o.id,v:q[i]})),{dest:'',v:resto}].filter(x=>x.v>0);
+}
+const txtDivide=v=>dividir(v).map(x=>`${nomeDest(x.dest)} ${brl(x.v)}`).join(' · ');
+// percentual que cada um recebe agora, já com a parte dos concluídos
+const partesAgora=()=>{const l=P().objetivos.map(o=>({parte:+o.parte||0,falta:faltaEm(o)}));let passa=0;l.forEach(x=>{if(!(x.falta>0)){passa+=x.parte;x.parte=0}});const a=l.find(x=>x.falta>0);if(a)a.parte=R(a.parte+passa);return l.map(x=>x.parte)};
+// em que mês cada um fecha se a meta for guardada todo mês, a partir do mês que vem, sem contar rendimentos
+function quandoFecha(porMes,l){
+  const f=l.map(x=>({...x})),fim=f.map(()=>'');if(!(porMes>0))return fim;
+  for(let k=1;k<=600&&f.some(x=>x.falta>0);k++){const{q}=reparte(porMes,f);f.forEach((x,i)=>{if(x.falta>0){x.falta=R(x.falta-q[i]);if(!(x.falta>0))fim[i]=addYM(ymNow(),k)}})}
+  return fim;
+}
+// registros de um valor guardado, inteiro num lugar ou dividido
+const guardados=(v,dest,campos)=>(dest===DIVIDE?divideOn()?dividir(v):[{dest:'',v}]:[{dest,v}]).map(x=>{const n={id:novoId(),tipo:'g',cat:'',forma:'pix',...campos,valor:x.v};if(x.dest)n.dest=x.dest;return n});
+// o que sai junto ao excluir: parcelas da mesma compra ou partes do mesmo valor dividido
+const grupoDe=i=>i.parc?'p:'+i.parc.g:/^div:/.test(i.ref||'')?i.ref:'';
+const optDivide=sel=>divideOn()?`<option value="${DIVIDE}" ${sel?'selected':''}>Dividir por prioridade</option>`:'';
 function statusMeta(ym){
   const p=P(),f=p.fech[ym],c=calc(ym),meta=c.meta,poup=c.poupado;
   if(!(meta>0))return{frac:0,ok:true,txt:'defina sua renda e meta de poupança'};
@@ -1222,7 +1256,7 @@ function vLanc(){
   const meta=i=>i.tipo==='c'?((x=>x.v>0?`Contracheque · extra ${brl(x.v)}: guardar ${brl(x.res)}, livre ${brl(x.liv)}`:'')(extraDe(i,i.valor-calc(i.data.slice(0,7)).rendaBase))||(i.valor<rendaDo(i.data.slice(0,7))?`Contracheque · ${brl(rendaDo(i.data.slice(0,7))-i.valor)} abaixo da base`:'Contracheque')):GUARDA(i.tipo)?(i.tipo==='g'?'Guardado em ':'Saiu de ')+esc(nomeDest(i.dest)):i.tipo==='r'?(i.split?`Renda extra · guardar ${brl((+i.split.res||0)+(+i.split.saz||0))} · livre ${brl(i.split.liv)}`:'Renda extra'):esc(catNome(i.cat))+' · '+(FORMAS[i.forma]||'')+(i.forma==='cc'&&i.motcc?' · '+esc(MOT_CC[i.motcc]||''):'')+(i.fixa?` · paga ${esc(nomePrev(i.fixa))}`:'');
   const listaHTML=t=>{if(t!=='d'&&!q&&!fc)return linhasHTML('r',rec)+`<h3 style="margin-top:18px">Poupança do mês</h3><p class="small muted" style="margin:0 0 8px">${c.aberto?`Estimativa pela sobra: <b>${brl(c.estimado)}</b>. O que você registrar aqui entra no lugar dela no fechamento.`:c.guardado==null?`Estimativa pela sobra: <b>${brl(c.estimado)}</b>.`:`Guardado: <b>${brl(c.guardado)}</b>. A sobra estimada era ${brl(c.estimado)}.`}</p>${gua.length?linhasHTML('g',gua):''}${sm?'':`<button class="ghost" data-guardar>${I('piggy')} Registrar o que guardei</button>`}`;return linhasHTML(t,t==='d'?desp:[...rec,...gua])};
   const linhasHTML=(t,l)=>{const dias={};l.forEach(i=>(dias[i.data]=dias[i.data]||[]).push(i));
-    return (l.length?Object.keys(dias).sort().reverse().map(d=>`<div class="dia"><span>${esc(diaNome(d))}</span><span>${t==='r'?'+ ':''}${brl(dias[d].filter(i=>t==='g'||!GUARDA(i.tipo)).reduce((a,i)=>a+(i.tipo==='u'?-i.valor:i.valor),0))}</span></div>`+dias[d].map(i=>`<div class="item${sm&&sm.has(i.id)?' sel':''}"${sm?` data-sel="${esc(i.id)}"`:''}>${sm?`<label class="selc"><input type="checkbox" ${sm.has(i.id)?'checked':''} aria-label="Selecionar ${esc(i.desc)}"></label>`:`<span class="ico">${ENTRA(i.tipo)?I(i.tipo==='c'?'bank':'in'):GUARDA(i.tipo)?I('piggy'):icCat(i.cat)}</span>`}<div class="gr" role="button" tabindex="0" data-it="${esc(i.id)}" aria-label="${sm?'Selecionar':'Editar'} ${esc(i.desc)}"><b>${esc(i.desc)}</b>${i.emerg?'<span class="tag red">emergência</span>':''}${i.conf&&!fc?'<span class="tag conf">a conferir</span>':''}<small>${meta(i)}</small></div><span class="val ${ENTRA(i.tipo)?'pos':''}">${ENTRA(i.tipo)?'+ ':i.tipo==='u'?'− ':''}${brl(i.valor)}</span>${fc&&!sm?`<button class="rb ok" data-ok="${esc(i.id)}" aria-label="${esc(i.desc)} está certo" title="Está certo">${I('check')}</button>`:''}<button class="rb del" ${fc||sm?'hidden':''} data-del="${esc(i.id)}" data-ym="${esc(i.data.slice(0,7))}" aria-label="${i.parc?'Excluir todas as parcelas de ':'Excluir '}${esc(i.desc)}" title="${i.parc?'Excluir parcelas':'Excluir'}">${I('trash')}</button></div>`).join('')).join(''):`<p class="muted">${fc?'Nada a conferir aqui.':q?'Nada encontrado.':t==='d'?'Nenhuma despesa neste mês ainda.':'Nenhuma receita neste mês ainda. Lance o contracheque quando ele cair.'}</p>`)
+    return (l.length?Object.keys(dias).sort().reverse().map(d=>`<div class="dia"><span>${esc(diaNome(d))}</span><span>${t==='r'?'+ ':''}${brl(dias[d].filter(i=>t==='g'||!GUARDA(i.tipo)).reduce((a,i)=>a+(i.tipo==='u'?-i.valor:i.valor),0))}</span></div>`+dias[d].map(i=>`<div class="item${sm&&sm.has(i.id)?' sel':''}"${sm?` data-sel="${esc(i.id)}"`:''}>${sm?`<label class="selc"><input type="checkbox" ${sm.has(i.id)?'checked':''} aria-label="Selecionar ${esc(i.desc)}"></label>`:`<span class="ico">${ENTRA(i.tipo)?I(i.tipo==='c'?'bank':'in'):GUARDA(i.tipo)?I('piggy'):icCat(i.cat)}</span>`}<div class="gr" role="button" tabindex="0" data-it="${esc(i.id)}" aria-label="${sm?'Selecionar':'Editar'} ${esc(i.desc)}"><b>${esc(i.desc)}</b>${i.emerg?'<span class="tag red">emergência</span>':''}${i.conf&&!fc?'<span class="tag conf">a conferir</span>':''}<small>${meta(i)}</small></div><span class="val ${ENTRA(i.tipo)?'pos':''}">${ENTRA(i.tipo)?'+ ':i.tipo==='u'?'− ':''}${brl(i.valor)}</span>${fc&&!sm?`<button class="rb ok" data-ok="${esc(i.id)}" aria-label="${esc(i.desc)} está certo" title="Está certo">${I('check')}</button>`:''}<button class="rb del" ${fc||sm?'hidden':''} data-del="${esc(i.id)}" data-ym="${esc(i.data.slice(0,7))}" aria-label="${i.parc?'Excluir todas as parcelas de ':grupoDe(i)?'Excluir todas as partes de ':'Excluir '}${esc(i.desc)}" title="${i.parc?'Excluir parcelas':grupoDe(i)?'Excluir todas as partes':'Excluir'}">${I('trash')}</button></div>`).join('')).join(''):`<p class="muted">${fc?'Nada a conferir aqui.':q?'Nada encontrado.':t==='d'?'Nenhuma despesa neste mês ainda.':'Nenhuma receita neste mês ainda. Lance o contracheque quando ele cair.'}</p>`)
     +(t==='d'&&!q&&!fc?`<h3 style="margin-top:18px" id="sec-previsoes">Previsões do mês</h3><p class="small muted" style="margin:0 0 6px">O valor pago entra no lugar do previsto. Enquanto o pagamento não chega, vale a previsão.</p>${c.prev.filter(f=>f.vagas||f.t!=='a').map(f=>`<div class="item"><span class="ico">${I(f.t==='d'?'debt':f.t==='a'?'cal':'home')}</span><div class="gr" role="button" tabindex="0" data-prev="${esc(f.id)}" aria-label="Ver ${esc(nomePrev(f.k))}"><b>${esc(nomePrev(f.k))}</b><small>${txtEstado(f)}</small></div>${!sm&&f.estado==='espera'?`<button class="ghost" style="flex:none;padding-left:12px;padding-right:12px" data-paga="${esc(f.id)}" aria-label="Paguei ${esc(nomePrev(f.k))}">Paguei</button>`:''}<span class="val">${brl(f.conta)}</span></div>`).join('')||'<p class="muted small">Nenhuma cadastrada.</p>'}<p class="small"><a href="#metas:fixos">Editar contas fixas</a></p>`:'')};
   $('#main').innerHTML=`<div class="grid2" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr))">
   <section class="card"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px"><h2 style="margin:0">${fc?'Importados a conferir':q?'Resultado da busca':'Lançamentos de '+esc(nomeMes(S.ym))}</h2><span class="confAc">${L.length&&!sm?`<button class="ghost" id="lSel">${I('check')} Selecionar</button>`:''}<button class="ghost" id="lImp">${I('in')} Importar vários</button></span></div>
@@ -1242,7 +1276,7 @@ function vLanc(){
   <div class="fgrid" id="lCC"><label>Parcelas<select id="lParc">${Array.from({length:24},(_,i)=>`<option value="${i+1}">${i?i+1+'x':'À vista'}</option>`).join('')}</select></label>
   <label>Por que no cartão?<select id="lMot">${Object.entries(MOT_CC).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select></label></div>
   <div id="lExtra"><p class="small muted" style="margin:0 0 6px" id="lExtraTxt"></p>
-  <div class="fgrid"><label>Guardar do extra (%)<input type="number" id="lGuard" min="0" max="100" value="80"></label>${p.objetivos.length?`<label>A parte guardada vai para<select id="lDest"><option value="">Reserva de emergência</option>${p.objetivos.map(o=>`<option value="${esc(o.id)}">${esc(o.nome)}</option>`).join('')}</select></label>`:''}</div></div>
+  <div class="fgrid"><label>Guardar do extra (%)<input type="number" id="lGuard" min="0" max="100" value="80"></label>${p.objetivos.length?`<label>A parte guardada vai para<select id="lDest"><option value="">Reserva de emergência</option>${optDivide()}${p.objetivos.map(o=>`<option value="${esc(o.id)}">${esc(o.nome)}</option>`).join('')}</select></label>`:''}</div></div>
   <label class="chk" id="lEmW"><input type="checkbox" id="lEmerg"> Foi uma emergência ou imprevisto</label>
   <p class="small muted" id="lDica"></p><div id="lPausa" style="margin-bottom:12px"></div>
   <button id="lOk">${I('plus')} Adicionar</button></form></details></div>`;
@@ -1250,7 +1284,7 @@ function vLanc(){
   const barraSel=()=>{if(!sm||S.lSel!==sm||!$('#lSelBar'))return;
     const vis=[...document.querySelectorAll('#lLista [data-sel]')].map(r=>r.dataset.sel),todos=vis.length&&vis.every(id=>sm.has(id)),n=sm.size,sel=todosItens().filter(i=>sm.has(i.id)),fora=n-vis.filter(id=>sm.has(id)).length,dsp=R(sel.filter(i=>i.tipo==='d').reduce((a,i)=>a+i.valor,0)),rcs=R(sel.filter(i=>ENTRA(i.tipo)).reduce((a,i)=>a+i.valor,0));
     $('#lSelN').textContent=n?`${n} ${n>1?'selecionados':'selecionado'}`:'Toque nos lançamentos para marcar';
-    $('#lSelDica').textContent=[dsp?'despesas '+brl(dsp):'',rcs?'receitas '+brl(rcs):'',fora>0?fora+' em outra aba ou mês':'',sel.some(i=>i.parc)?'parcelas futuras saem juntas':''].filter(Boolean).join(' · ')||'Marque um por um ou use Marcar todos.';
+    $('#lSelDica').textContent=[dsp?'despesas '+brl(dsp):'',rcs?'receitas '+brl(rcs):'',fora>0?fora+' em outra aba ou mês':'',sel.some(i=>i.parc)?'parcelas futuras saem juntas':'',sel.some(i=>!i.parc&&grupoDe(i))?'partes do mesmo valor dividido saem juntas':''].filter(Boolean).join(' · ')||'Marque um por um ou use Marcar todos.';
     const t=$('#lSelTodos');t.textContent=todos?'Desmarcar todos':'Marcar todos';t.disabled=!vis.length;
     const d=$('#lSelDel');delete d.dataset.conf;d.innerHTML=I('trash')+(n?` Excluir ${n}`:' Excluir');d.disabled=!n};
   const ligaLista=()=>{
@@ -1322,7 +1356,7 @@ function lancar(o){
     novos.push(it);
   }
   // a parte do extra que foi para um objetivo é registrada como guardada, ligada à renda: excluir uma exclui a outra
-  if(o.dest&&r&&novos[0].split&&novos[0].split.res>0)novos.push({id:novoId(),tipo:'g',data:o.data,desc:'Guardei: '+o.desc.trim(),valor:novos[0].split.res,cat:'',forma:'pix',dest:o.dest,ref:'renda:'+novos[0].id});
+  if(o.dest&&r&&novos[0].split&&novos[0].split.res>0)novos.push(...guardados(novos[0].split.res,o.dest,{data:o.data,desc:'Guardei: '+o.desc.trim(),ref:'renda:'+novos[0].id}));
   addItens(novos);
   S.ym=ym0;
   toast(n>1?`Compra lançada em ${n} parcelas.`:o.tipo==='c'?'Contracheque lançado em '+nomeMes(ym0)+'.':r?'Renda extra adicionada.':'Gasto adicionado.');
@@ -1403,21 +1437,27 @@ function abrirRapidoFixa(id){
 /* ---------- guardei: o valor real da poupança ---------- */
 // o: {valor, dest} para começar preenchido, ou {it} para editar um registro
 function abrirGuardei(o={}){
-  const p=P(),it=o.it,tp=it?it.tipo:'g',de=it?it.dest||'':o.dest||'',dt=it?it.data:S.ym===ymNow()?hoje():S.ym+'-'+pad(S.ym<ymNow()?diasNoMes(S.ym):1);
+  const p=P(),it=o.it,tp=it?it.tipo:'g',de=it?it.dest||'':o.dest??(divideOn()?DIVIDE:''),irmas=it&&grupoDe(it)?todosItens().filter(i=>i.ref===it.ref).length:1,dt=it?it.data:S.ym===ymNow()?hoje():S.ym+'-'+pad(S.ym<ymNow()?diasNoMes(S.ym):1);
   const sh=abrirFolha(`<div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">${it?'Editar valor guardado':'Registrar o que guardei'}</h2><button class="link" data-fx>Fechar</button></div>
   <form id="gF" style="display:grid;gap:12px"><div class="chips" role="radiogroup">${[['g','Guardei'],['u','Tirei']].map(([k,n])=>`<button type="button" role="radio" class="chip ${k===tp?'on':''}" aria-checked="${k===tp}" data-gt="${k}">${n}</button>`).join('')}</div>
   <div class="fgrid" style="margin:0"><label>Valor (R$)<input id="gV" inputmode="decimal" placeholder="0,00" value="${esc(fmtIn(it?it.valor:o.valor||0))}"></label><label>Data<input type="date" id="gD" value="${esc(dt)}"></label></div>
-  <label><span id="gDT">${tp==='g'?'Para onde foi':'De onde saiu'}</span><select id="gO"><option value="">Reserva de emergência (${brl(reservaAtual())})</option>${p.objetivos.map(x=>`<option value="${esc(x.id)}" ${x.id===de?'selected':''}>${esc(x.nome)} (${brl(guardadoEm(x))})</option>`).join('')}</select></label>
+  <label><span id="gDT">${tp==='g'?'Para onde foi':'De onde saiu'}</span><select id="gO">${it?'':optDivide(de===DIVIDE)}<option value="" ${de?'':'selected'}>Reserva de emergência (${brl(reservaAtual())})</option>${p.objetivos.map(x=>`<option value="${esc(x.id)}" ${x.id===de?'selected':''}>${esc(x.nome)} (${brl(guardadoEm(x))})</option>`).join('')}</select></label>
   ${!it&&p.objetivos.length?`<label class="chk" id="gMW"><input type="checkbox" id="gM"> Esse dinheiro já estava na reserva</label>`:''}
+  <p class="small" id="gDiv" style="margin:0" hidden></p>${irmas>1?`<p class="small muted" style="margin:0">Esta é uma das ${irmas} partes de um valor dividido. Salvar muda só esta. Excluir tira todas.</p>`:''}
   <p class="small muted" style="margin:0">Este registro é da sua poupança, não um gasto. No fechamento, ele entra no lugar da estimativa.</p>
   <div style="display:flex;gap:10px;flex-wrap:wrap"><button id="gOk" style="flex:1 1 160px;min-height:50px;justify-content:center">${I('check')} Salvar</button>${it?`<button type="button" class="ghost" id="gDel">${I('trash')} Excluir</button>`:''}</div></form>`);
-  let t=tp;const sync=()=>{$('#gDT').textContent=t==='g'?'Para onde foi':'De onde saiu';if($('#gMW'))$('#gMW').hidden=t!=='g'||!$('#gO').value};sync();$('#gO').onchange=sync;
+  let t=tp;const sync=()=>{$('#gDT').textContent=t==='g'?'Para onde foi':'De onde saiu';const od=$('#gO').querySelector(`[value="${DIVIDE}"]`);if(od){od.hidden=od.disabled=t!=='g';if(t!=='g'&&od.selected)$('#gO').value=''}
+    if($('#gMW'))$('#gMW').hidden=t!=='g'||!$('#gO').value;const v=R(num($('#gV').value)),dv=$('#gO').value===DIVIDE;$('#gDiv').hidden=!dv||!(v>0);$('#gDiv').textContent=dv&&v>0?txtDivide(v):''};sync();$('#gO').onchange=sync;$('#gV').oninput=sync;
   sh.querySelectorAll('[data-gt]').forEach(b=>b.onclick=()=>{t=b.dataset.gt;sh.querySelectorAll('[data-gt]').forEach(x=>{x.classList.toggle('on',x===b);x.setAttribute('aria-checked',x===b)});sync()});
   $('#gF').onsubmit=e=>{e.preventDefault();const v=R(num($('#gV').value)),data=$('#gD').value,dest=$('#gO').value;if(!(v>0)||!data){treme(!(v>0)?$('#gV'):$('#gD'));return}
-    const n={...(it||{id:novoId(),cat:'',forma:'pix'}),tipo:t,data,valor:v,desc:it&&it.tipo===t?it.desc:t==='g'?'Guardei':'Tirei do guardado'};if(dest)n.dest=dest;else delete n.dest;
-    const novos=[n];if(!it&&t==='g'&&dest&&$('#gM')&&$('#gM').checked)novos.push({id:novoId(),tipo:'u',data,valor:v,desc:'Passou para '+nomeDest(dest),cat:'',forma:'pix'});
-    it?atualizaItens([n]):addItens(novos);fecharFolha();vibra();S.ym=data.slice(0,7);render();
-    toast(t==='g'?`${brl(v)} em ${nomeDest(dest)}.`:`${brl(v)} saíram de ${nomeDest(dest)}.`,'Desfazer',()=>{it?atualizaItens([it]):removeItens(novos.map(i=>i.id));render()})};
+    const desc=it&&it.tipo===t?it.desc:t==='g'?'Guardei':'Tirei do guardado',daRes=!it&&t==='g'&&dest&&$('#gM')&&$('#gM').checked;let novos;
+    if(it){const n={...it,tipo:t,data,valor:v,desc};if(dest)n.dest=dest;else delete n.dest;novos=[n]}
+    else{novos=guardados(v,dest,{tipo:t,data,desc});if(daRes)novos=novos.filter(n=>n.dest);
+      // já estava na reserva: sai de lá o mesmo que entrou nos objetivos
+      if(daRes)novos.push({id:novoId(),tipo:'u',data,valor:R(novos.reduce((a,n)=>a+n.valor,0)),desc:'Passou para '+(dest===DIVIDE?'os objetivos':nomeDest(dest)),cat:'',forma:'pix'});
+      if(dest===DIVIDE&&novos.length>1){const ref='div:'+novoId();novos.forEach(n=>{n.ref=ref})}}
+    it?atualizaItens(novos):addItens(novos);fecharFolha();vibra();S.ym=data.slice(0,7);render();
+    toast(dest===DIVIDE?`${brl(v)} divididos por prioridade.`:t==='g'?`${brl(v)} em ${nomeDest(dest)}.`:`${brl(v)} saíram de ${nomeDest(dest)}.`,'Desfazer',()=>{it?atualizaItens([it]):removeItens(novos.map(i=>i.id));render()})};
   if($('#gDel'))$('#gDel').onclick=()=>{fecharFolha();S.ym=it.data.slice(0,7);excluir(it.id)};
 }
 function abrirRapido(tipo,forma){
@@ -1442,7 +1482,7 @@ function abrirRapido(tipo,forma){
     <label>${ch?'Descrição':'O que foi?'}<input id="rDesc" maxlength="80" placeholder="${ch?'Salário':r?'Ex.: férias, 13º, bônus':'Ex.: mercado, lanche, uber'}" value="${esc(Q.desc)}"></label>
     <div><label>Quando</label>${chips('rd',[['hoje','Hoje'],['ontem','Ontem'],['outra','Outra data']],Q.dia)}${Q.dia==='outra'?`<input type="date" id="rData" value="${esc(Q.data||hoje())}" style="margin-top:8px" aria-label="Data">`:''}</div>
     ${!r&&prevs.length?`<div class="fxQ"><label class="chk"><input type="checkbox" id="rFxOn" ${Q.fxOn?'checked':''}> É pagamento de uma conta prevista</label>${Q.fxOn?`<select id="rFx" aria-label="Qual conta?"><option value="">Qual conta?</option>${prevs.map(f=>`<option value="${esc(f.id)}" ${f.id===Q.fx?'selected':''}>${esc(nomePrev(f.k))} (${brl(f.valor)})</option>`).join('')}</select><p class="small" id="rFxD" role="status">${esc(dicaG())}</p>`:''}</div>`:''}
-    ${r?`${!ch||ext>0?`<div class="fgrid" style="margin:0"><label>Guardar do extra (%)<input type="number" id="rGuard" min="0" max="100" value="${Q.pr??80}"></label>${p.objetivos.length?`<label>A parte guardada vai para<select id="rDest"><option value="">Reserva de emergência</option>${p.objetivos.map(o=>`<option value="${esc(o.id)}" ${Q.dest===o.id?'selected':''}>${esc(o.nome)}</option>`).join('')}</select></label>`:''}</div>`:''}`:`<div><label>Categoria</label>${chips('rc',p.cats.map(c=>[c.id,c.nome,icCat(c.id)]),Q.cat,1)}</div>
+    ${r?`${!ch||ext>0?`<div class="fgrid" style="margin:0"><label>Guardar do extra (%)<input type="number" id="rGuard" min="0" max="100" value="${Q.pr??80}"></label>${p.objetivos.length?`<label>A parte guardada vai para<select id="rDest"><option value="">Reserva de emergência</option>${optDivide(Q.dest===DIVIDE)}${p.objetivos.map(o=>`<option value="${esc(o.id)}" ${Q.dest===o.id?'selected':''}>${esc(o.nome)}</option>`).join('')}</select></label>`:''}</div>`:''}`:`<div><label>Categoria</label>${chips('rc',p.cats.map(c=>[c.id,c.nome,icCat(c.id)]),Q.cat,1)}</div>
     <div><label>Como pagou</label>${chips('rf',Object.entries(FORMAS).map(([k,n])=>[k,n,I(IFORMA[k])]),Q.forma)}</div>
     ${cc&&!Q.fxOn?`<div class="fgrid" style="margin:0"><label>Parcelas<select id="rParc">${Array.from({length:24},(_,i)=>`<option value="${i+1}" ${+Q.parc===i+1?'selected':''}>${i?i+1+'x':'À vista'}</option>`).join('')}</select></label>
     <label>Por que no cartão?<select id="rMot">${Object.entries(MOT_CC).map(([k,v])=>`<option value="${k}" ${Q.mot===k?'selected':''}>${v}</option>`).join('')}</select></label></div>`:''}
@@ -1551,7 +1591,9 @@ function abrirEditar(id,conta){
       const g=Math.min(100,Math.max(0,+$('#eGu').value||0));
       if(tipo==='r')n.split=splitDe(n.valor,g);else{const x=R(n.valor-rendaDo(data.slice(0,7)));if(x>0)n.split=splitDe(x,g);else delete n.split}}
     // a parte que esta renda mandou para um objetivo acompanha a mudança
-    const lig=todosItens().filter(i=>i.ref==='renda:'+it.id),outros=lig.map(i=>({...i,data:n.data,valor:n.split?n.split.res:0}));
+    const lig=todosItens().filter(i=>i.ref==='renda:'+it.id),novo=n.split?n.split.res:0,tinha=R(lig.reduce((a,i)=>a+i.valor,0));
+    // dividida entre objetivos: cada parte muda na mesma proporção, e o arredondamento fica na primeira
+    const outros=lig.map(i=>({...i,data:n.data,valor:lig.length<2?novo:R(tinha?novo*i.valor/tinha:novo/lig.length)}));if(outros.length>1)outros[0].valor=R(outros[0].valor+novo-outros.reduce((a,i)=>a+i.valor,0));
     const ids=new Set(outros.map(i=>i.id));antes=[it,...todosItens().filter(i=>ids.has(i.id))];
     fim([n,...outros],n.fixa&&n.fixa!==it.fixa?`${nomePrev(n.fixa)}: vale o valor pago, ${brl(n.valor)}.`:'Lançamento atualizado.');
   };
@@ -1615,8 +1657,8 @@ function okLinha(id,depois){
 function realcaLinha(id){if(reduz())return;const r=itemDe(id),ic=r&&r.querySelector('.ico');if(!ic)return;ic.classList.remove('salvo');void ic.offsetWidth;ic.classList.add('salvo');setTimeout(()=>ic.classList.remove('salvo'),950)}
 // exclui vários de uma vez (seleção em Lançamentos); compra parcelada sai com todas as parcelas, como no excluir de um só
 function excluirVarios(ids){
-  const tudo=todosItens(),set=new Set(ids),gs=new Set(tudo.filter(i=>set.has(i.id)&&i.parc).map(i=>i.parc.g));
-  const fora=removeItens(tudo.filter(i=>set.has(i.id)||i.parc&&gs.has(i.parc.g)).map(i=>i.id));
+  const tudo=todosItens(),set=new Set(ids),gs=new Set(tudo.filter(i=>set.has(i.id)).map(grupoDe).filter(Boolean));
+  const fora=removeItens(tudo.filter(i=>set.has(i.id)||gs.has(grupoDe(i))).map(i=>i.id));
   S.lSel=null;render();if(!fora.length)return;vibra();
   toast(`${fora.length} ${fora.length>1?'lançamentos excluídos':'lançamento excluído'}.`,'Desfazer',()=>{
     addItens(fora.map(x=>x[1]));render()});
@@ -1625,8 +1667,8 @@ function excluirVarios(ids){
 function removeItens(ids){const set=new Set(ids),fora=[];todosItens().forEach(i=>{if(/^renda:/.test(i.ref||'')&&set.has(i.ref.slice(6)))set.add(i.id)});for(const m of Object.values(S.months)){if(m.pid!==S.pid)continue;const fica=m.itens.filter(i=>!set.has(i.id));if(fica.length!==m.itens.length){m.itens.filter(i=>set.has(i.id)).forEach(i=>fora.push([m.ym,i]));m.itens=fica}}if(fora.length)gravar('excluir',fora.map(x=>x[1].id));return fora}
 function excluir(id){
   const it=itens(S.ym).find(i=>i.id===id);if(!it)return;
-  const removidos=removeItens(it.parc?todosItens().filter(i=>i.parc&&i.parc.g===it.parc.g).map(i=>i.id):[id]).map(x=>x[1]);render();
-  toast(it.parc&&removidos.length>1?`${removidos.length} parcelas excluídas.`:'Lançamento excluído.','Desfazer',()=>{addItens(removidos);render()});
+  const removidos=removeItens(grupoDe(it)?todosItens().filter(i=>grupoDe(i)===grupoDe(it)).map(i=>i.id):[id]).map(x=>x[1]);render();
+  toast(grupoDe(it)&&removidos.length>1?`${removidos.length} ${it.parc?'parcelas':'partes do valor dividido'} excluídas.`:'Lançamento excluído.','Desfazer',()=>{addItens(removidos);render()});
 }
 
 /* ---------- cartão ---------- */
@@ -1820,10 +1862,11 @@ function vFech(){
       toast('Mês reaberto.','Desfazer',()=>{const[a,b,r]=JSON.parse(ant);p.fech[ym]=a;p.meses[ym]=b;p.reserva=r;if(aj.length)addItens(aj);salvaPerfil();render()})};
     return;
   }
-  const E=S.fechEdit[ym]=S.fechEdit[ym]||{motivos:{},decisao:null,comp:null,real:null,sinal:null,dest:''};
+  const E=S.fechEdit[ym]=S.fechEdit[ym]||{motivos:{},decisao:null,comp:null,real:null,sinal:null,dest:null};
   const espera=c.prev.filter(x=>x.espera>0);
   // poupança: o que já foi registrado ou, sem registro, a estimativa; a pessoa confirma ou corrige
   const sug=c.guardado!=null?c.guardado:c.estimado,sinal=E.sinal||(sug<0?'u':'g'),val=E.real==null?R(Math.abs(sug)):E.real,real=R(sinal==='u'?-val:val),ajuste=R(real-(c.guardado||0));
+  const fDest=ajuste>0?E.dest??(divideOn()?DIVIDE:''):E.dest===DIVIDE?'':E.dest||'';
   const deficit=R(Math.max(0,c.meta-real)),sobra=R(Math.max(0,real-c.meta)),comp=E.comp==null?deficit:E.comp;
   const estouros=c.cats.filter(x=>x.gasto>x.lim+0.005&&(+x.pct>0||x.gasto>0));
   const emergCat=id=>c.desp.some(i=>i.emerg&&(i.cat===id||(id==='outros'&&!p.cats.some(x=>x.id===i.cat))));
@@ -1835,7 +1878,7 @@ function vFech(){
   <section class="card"><h2>${I('piggy')} Quanto você guardou de verdade?</h2><p class="small muted">Pela conta do mês, ${c.estimado<0?`faltaram <b>${brl(-c.estimado)}</b>`:`sobraram <b>${brl(c.estimado)}</b>`}.${c.guardado!=null?` Você já registrou <b>${brl(c.guardado)}</b>.`:' O valor abaixo começa com essa estimativa.'}</p>
   <div class="chips" role="radiogroup" style="margin-bottom:10px">${[['g','Guardei'],['u','Tirei do guardado']].map(([k,n])=>`<button type="button" role="radio" class="chip ${k===sinal?'on':''}" aria-checked="${k===sinal}" data-fsin="${k}">${n}</button>`).join('')}</div>
   <div class="fgrid" style="margin:0"><label>Total do mês (R$)<input id="fReal" inputmode="decimal" placeholder="0,00" value="${esc(fmtIn(val))}"></label>
-  ${ajuste&&p.objetivos.length?`<label>${ajuste>0?`Onde estão ${c.guardado?'os outros ':''}${brl(ajuste)}`:`De onde saíram ${brl(-ajuste)}`}<select id="fDest"><option value="">Reserva de emergência</option>${p.objetivos.map(o=>`<option value="${esc(o.id)}" ${o.id===E.dest?'selected':''}>${esc(o.nome)}</option>`).join('')}</select></label>`:''}</div></section>
+  ${ajuste&&p.objetivos.length?`<label>${ajuste>0?`Onde estão ${c.guardado?'os outros ':''}${brl(ajuste)}`:`De onde saíram ${brl(-ajuste)}`}<select id="fDest">${ajuste>0?optDivide(fDest===DIVIDE):''}<option value="" ${fDest?'':'selected'}>Reserva de emergência</option>${p.objetivos.map(o=>`<option value="${esc(o.id)}" ${o.id===fDest?'selected':''}>${esc(o.nome)}</option>`).join('')}</select></label>`:''}</div>${fDest===DIVIDE&&ajuste>0?`<p class="small" id="fDiv" style="margin:10px 0 0">${esc(txtDivide(ajuste))}</p>`:''}</section>
   <section class="hero"><div class="readout"><small>Poupança de ${esc(nomeMes(ym))}</small><div class="big ${deficit?'neg':''}">${brl(real)}</div>
   <div class="bar"><i class="${deficit?'over':''}" style="width:${pct(Math.max(0,real),c.meta)}%"></i></div><small>Meta ${brl(c.meta)}${c.comp?' (inclui '+brl(c.comp)+' de compensação)':''}</small></div>
   <div class="strips"><div class="strip"><span>Renda</span><span class="v">${brl(c.renda)}</span></div><div class="strip"><span>Contas fixas e outras previsões</span><span class="v">− ${brl(R(c.fixos+c.anual))}</span></div><div class="strip"><span>Gastos do mês</span><span class="v">− ${brl(c.gastoVar)}</span>${c.emerg?`<small>${brl(c.emerg)} marcados como emergência</small>`:''}</div>
@@ -1855,7 +1898,7 @@ function vFech(){
   document.querySelectorAll('[data-fpg]').forEach(b=>b.onclick=()=>abrirPrev(b.dataset.fpg));
   document.querySelectorAll('[data-fsin]').forEach(b=>b.onclick=()=>{E.sinal=b.dataset.fsin;render()});
   $('#fReal').onchange=e=>{E.real=R(Math.max(0,num(e.target.value)));E.sinal=sinal;render()};
-  if($('#fDest'))$('#fDest').onchange=e=>{E.dest=e.target.value};
+  if($('#fDest'))$('#fDest').onchange=e=>{E.dest=e.target.value;render()};
   if($('#fComp'))$('#fComp').oninput=e=>{E.comp=R(Math.max(0,num(e.target.value)));corte()};
   document.querySelectorAll('[data-mot]').forEach(s=>s.onchange=()=>{E.motivos[s.dataset.mot].m=s.value});
   document.querySelectorAll('[data-nota]').forEach(s=>s.oninput=()=>{E.motivos[s.dataset.nota].nota=s.value});
@@ -1867,7 +1910,7 @@ function vFech(){
     p.meses[ym]={...tiraFoto(),...p.meses[ym],renda:c.rendaBase};
     espera.forEach(x=>{if(stPrev(x.k,ym)!=='parte')poeSt(ym,x.k,'pagou')});
     p.fech[ym]={meta:c.meta,poupado:real,deficit,decisao:!deficit?'ok':compensa?'compensar':'reserva',meses:compensa?1:0,comp:compensa?comp:0,motivos:mot,em:hoje(),est:c.estimado};
-    if(ajuste){const n={id:novoId(),tipo:ajuste>0?'g':'u',data:ym<ymNow()?ym+'-'+pad(diasNoMes(ym)):hoje(),desc:'Fechamento de '+nomeMes(ym),valor:Math.abs(ajuste),cat:'',forma:'pix',ref:'fech:'+ym};if(E.dest)n.dest=E.dest;addItens([n])}
+    if(ajuste)addItens(guardados(Math.abs(ajuste),fDest,{tipo:ajuste>0?'g':'u',data:ym<ymNow()?ym+'-'+pad(diasNoMes(ym)):hoje(),desc:'Fechamento de '+nomeMes(ym),ref:'fech:'+ym}));
     delete S.fechEdit[ym];salvaPerfil();render();scrollTo(0,0);toast('Mês fechado.');
   };
 }
@@ -2547,6 +2590,42 @@ function saudeHTML(){const s=saude(),p=P();
   <div><small class="muted">Renda comprometida com dívidas</small><b>${s.divPct.toLocaleString('pt-BR',{maximumFractionDigits:1})}%</b>${s.divPct<=30?st('ok','saudável'):s.divPct<=45?st('at','atenção'):st('ruim','alto')}<small class="muted" style="display:block;margin-top:6px">${brl(s.divMes)} por mês em parcelas. Até 30% é saudável.</small></div>
   <div><small class="muted">Meses que a reserva cobre</small><b>${s.res.toLocaleString('pt-BR',{maximumFractionDigits:1})}</b>${s.res>=s.metaRes?st('ok','meta atingida'):s.res>=1?st('at','meta de '+s.metaRes+' meses'):st('ruim','menos de 1 mês')}<small class="muted" style="display:block;margin-top:6px">Custo de vida de ${brl(s.cv)} por mês</small></div></div>`}
 function prazoTipo(ym){const d=(+ym.slice(0,4)-+ymNow().slice(0,4))*12+(+ym.slice(5,7)-+ymNow().slice(5,7));return[d,d<=12?'Curto prazo (até 1 ano)':d<=60?'Médio prazo (1 a 5 anos)':'Longo prazo (mais de 5 anos)']}
+function listaObj(grupos,porMes){
+  const l=P().objetivos,on=divideOn(),pcs=on?partesAgora():[],fim=on?quandoFecha(porMes,l.map((o,i)=>({parte:pcs[i],falta:faltaEm(o)}))):[];
+  const linha=(o,d,i)=>{const g=guardadoEm(o),f=faltaEm(o);return `<div class="item"><span class="ico">${I(icoObj(o.nome))}</span><div class="gr"><b>${esc(o.nome)}</b><small>${brl(g)} de ${brl(o.valor)} · até ${esc(nomeMes(o.prazo))}${f>0?(on?` · para fechar no prazo, ${brl(f/Math.max(1,d))} por mês`:' · equivale a '+brl(f/Math.max(1,d))+' por mês'):' · concluído!'}</small>${on&&f>0?`<small data-parte="${esc(o.id)}">${txtParte(pcs[i],porMes,fim[i],o.prazo)}</small>`:''}${barra(g,o.valor)}</div>
+   <button class="ghost" data-og="${esc(o.id)}">+ Guardar</button><button class="link" data-oe="${esc(o.id)}">Editar</button><button class="link" data-ox="${esc(o.id)}">Remover</button></div>`};
+  const abertos=l.filter(o=>faltaEm(o)>0),prontos=l.filter(o=>!(faltaEm(o)>0)),mapa=x=>x.map(o=>linha(o,prazoTipo(o.prazo)[0],l.indexOf(o))).join('');
+  if(!on)return Object.entries(grupos).sort().map(([t,x])=>`<h3 style="margin-top:12px">${t}</h3>${x.sort((a,b)=>a[1]-b[1]).map(([o,d])=>linha(o,d)).join('')}`).join('')
+    +(abertos.length>1?`<div class="banner" style="margin:14px 0 0"><div class="gr"><b>Dividir por prioridade</b><br><span class="small">Cada valor guardado pode ser repartido entre os objetivos, na ordem e nos percentuais que você escolher.</span></div><button class="ghost" id="oDivide">Ver sugestão</button></div>`:'');
+  const res=R(100-pcs.reduce((a,x)=>a+x,0));
+  return `<h3 style="margin-top:12px">Por ordem de prioridade</h3>${mapa(abertos)}${res>0?`<p class="small" style="margin:10px 0 0">Reserva de emergência: ${pcTxt(res)} de cada valor guardado.</p>`:''}
+   <p class="small muted" style="margin:10px 0">${porMes>0?`Previsão para quem guarda a meta de ${brl(porMes)} por mês a partir do mês que vem, sem contar rendimentos. `:''}Quando um objetivo fecha, a parte dele passa para o primeiro da lista que ainda não fechou.</p><button class="ghost" id="oDivide">${I('sliders')} Mudar ordem e percentuais</button>${prontos.length?`<h3 style="margin-top:16px">Concluídos</h3>${mapa(prontos)}`:''}`;
+}
+const pcTxt=v=>(+v||0).toLocaleString('pt-BR',{maximumFractionDigits:2})+'%';
+const txtParte=(pc,porMes,fim,prazo)=>`${pc>0?`<b>${pcTxt(pc)}</b>${porMes>0?` · ${brl(porMes*pc/100)} por mês`:''}`:'Espera a vez'}${fim?` · fecha perto de ${esc(nomeMes(fim))}${fim>prazo?', depois do prazo':''}`:''}`;
+// ordem e percentuais numa folha; a previsão muda enquanto a pessoa digita
+function abrirDivisao(){
+  const p=P(),on=divideOn(),pcs=partesAgora(),porMes=calc(ymNow()).metaBase,ab=p.objetivos.map((o,i)=>({o,parte:pcs[i],falta:faltaEm(o)})).filter(x=>x.falta>0);
+  // sem divisão ainda: sugestão pela ordem do prazo, com a maior parte no primeiro
+  if(!on){ab.sort((a,b)=>a.o.prazo.localeCompare(b.o.prazo));const s=ab.length<2?[100]:ab.length<3?[70,30]:[70,20,10];ab.forEach((x,i)=>{x.parte=s[i]||0})}
+  const sh=abrirFolha(`<div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">Dividir por prioridade</h2><button class="link" data-fx>Fechar</button></div>
+  <p class="small muted" style="margin:0">${on?'':'Esta é uma sugestão, pela ordem dos prazos. '}Os percentuais valem para cada valor que você guardar daqui para a frente. O que já está guardado não muda.</p>
+  <form id="dF" style="display:grid;gap:12px"><div id="dL"></div><p class="small" id="dR" style="margin:0" aria-live="polite"></p>
+  <div style="display:flex;gap:10px;flex-wrap:wrap"><button id="dOk" style="flex:1 1 160px;min-height:50px;justify-content:center">${I('check')} Salvar</button>${on?'<button type="button" class="ghost" id="dNao">Parar de dividir</button>':''}</div></form>`);
+  const soma=()=>R(ab.reduce((a,x)=>a+x.parte,0));
+  const conta=()=>{const t=soma(),ok=t<=100,fim=ok&&t>0?quandoFecha(porMes,ab):[];
+    ab.forEach((x,i)=>{sh.querySelector(`[data-dt="${i}"]`).innerHTML=txtParte(x.parte,porMes,fim[i],x.o.prazo)});
+    $('#dR').classList.toggle('neg',!ok);$('#dR').textContent=!ok?`A soma está em ${pcTxt(t)}. O máximo é 100%.`:t<100?`Os ${pcTxt(100-t)} restantes ficam na reserva de emergência.`:'Soma: 100%.'};
+  const draw=()=>{$('#dL').innerHTML=ab.map((x,i)=>`<div class="item"><div style="display:grid;flex:none"><button type="button" class="rb" data-dm="${i}" data-dd="-1" aria-label="Subir ${esc(x.o.nome)}" ${i?'':'disabled'}><span style="display:grid;transform:rotate(180deg)">${I('chev')}</span></button><button type="button" class="rb" data-dm="${i}" data-dd="1" aria-label="Descer ${esc(x.o.nome)}" ${i<ab.length-1?'':'disabled'}>${I('chev')}</button></div><div class="gr"><b>${i+1}. ${esc(x.o.nome)}</b><small data-dt="${i}"></small></div><label style="flex:none;width:84px">%<input type="number" inputmode="numeric" min="0" max="100" step="any" data-dp="${i}" value="${x.parte}" aria-label="Percentual de ${esc(x.o.nome)}"></label></div>`).join('');
+    sh.querySelectorAll('[data-dp]').forEach(e=>e.oninput=()=>{ab[+e.dataset.dp].parte=R(Math.min(100,Math.max(0,+String(e.value).replace(',','.')||0)));conta()});
+    // trocar de lugar leva o objetivo; o percentual vai junto com ele
+    sh.querySelectorAll('[data-dm]').forEach(b=>b.onclick=()=>{const i=+b.dataset.dm,k=i+ +b.dataset.dd;[ab[i],ab[k]]=[ab[k],ab[i]];draw();vibra()});conta()};
+  draw();
+  const poe=(l,msg)=>{const antes=p.objetivos;p.objetivos=l;salvaPerfil();fecharFolha();vibra();render();toast(msg,'Desfazer',()=>{p.objetivos=antes;salvaPerfil();render()})};
+  $('#dF').onsubmit=e=>{e.preventDefault();const t=soma();if(!(t>0)||t>100){treme($('#dL'));if(!(t>0))$('#dR').textContent='Informe o percentual de pelo menos um objetivo.';return}
+    poe([...ab.map(x=>({...x.o,parte:x.parte})),...p.objetivos.filter(o=>!ab.some(x=>x.o===o)).map(o=>({...o,parte:0}))],'Divisão salva.')};
+  if($('#dNao'))$('#dNao').onclick=()=>poe(p.objetivos.map(o=>{const n={...o};delete n.parte;return n}),'Divisão desligada.');
+}
 function vPlanejar(){
   const p=P(),s=saude(),res=reservaAtual(),metaR=R(s.cv*s.metaRes),falta=R(Math.max(0,metaR-res));
   const c=calc(ymNow()),base=rendaDo(ymNow())||1;
@@ -2571,8 +2650,7 @@ function vPlanejar(){
    <label>Quanto tem guardado hoje (R$)<input id="pResReal" inputmode="decimal" placeholder="${fmtIn(res)}"></label><button id="pResOk">Salvar</button></div>
    <p class="small muted" style="margin-top:8px">A reserva é o valor inicial mais o que você registrou como guardado. Se o valor real for outro, informe aqui.</p><button class="ghost" id="pGuardei" style="margin-top:8px">${I('piggy')} Registrar o que guardei</button></section>
   <section class="card" id="sec-objetivos" data-secao="objetivos"><h2>${I('flag')} Objetivos e sonhos</h2>
-   ${p.objetivos.length?Object.entries(grupos).sort().map(([t,l])=>`<h3 style="margin-top:12px">${t}</h3>${l.sort((a,b)=>a[1]-b[1]).map(([o,d])=>{const g=guardadoEm(o),f=R(Math.max(0,o.valor-g));return `<div class="item"><span class="ico">${I(icoObj(o.nome))}</span><div class="gr"><b>${esc(o.nome)}</b><small>${brl(g)} de ${brl(o.valor)} · até ${esc(nomeMes(o.prazo))}${f>0?' · equivale a '+brl(f/Math.max(1,d))+' por mês':' · concluído!'}</small>${barra(g,o.valor)}</div>
-   <button class="ghost" data-og="${esc(o.id)}">+ Guardar</button><button class="link" data-oe="${esc(o.id)}">Editar</button><button class="link" data-ox="${esc(o.id)}">Remover</button></div>`}).join('')}`).join(''):'<p class="muted">Nenhum objetivo ainda. Exemplos: viagem, troca do carro, entrada de um imóvel, curso.</p>'}
+   ${p.objetivos.length?listaObj(grupos,c.metaBase):'<p class="muted">Nenhum objetivo ainda. Exemplos: viagem, troca do carro, entrada de um imóvel, curso.</p>'}
    <div class="addf"><label>Objetivo<input id="oNome" maxlength="50" placeholder="Ex.: viagem"></label><label>Valor (R$)<input id="oValor" inputmode="decimal" placeholder="0,00"></label><label>Até quando<input id="oPrazo" type="month" value="${addYM(ymNow(),12)}"></label><button id="oAdd">${I('plus')} Adicionar</button></div>
    <p class="small muted" style="margin-top:8px">Ao lançar 13º, férias ou outra renda extra, você pode mandar a parte guardada direto para um objetivo.</p></section>
   <section class="card" id="sec-anuais" data-secao="anuais"><h2>${I('cal')} Despesas do ano (não mensais)</h2>
@@ -2599,8 +2677,11 @@ function vPlanejar(){
   $('#pResM').onchange=e=>{p.resMeses=+e.target.value;salva('Meta da reserva: '+p.resMeses+' meses.')};
   $('#pResOk').onclick=()=>{const v=num($('#pResReal').value);if(!$('#pResReal').value){treme($('#pResReal'));return}p.reserva=R(v-somaGuarda(''));if(!p.resMeses)p.resMeses=6;salva('Reserva atualizada.')};
   $('#pGuardei').onclick=()=>abrirGuardei();
+  if($('#oDivide'))$('#oDivide').onclick=abrirDivisao;
   $('#oAdd').onclick=()=>{const n=$('#oNome').value.trim(),v=num($('#oValor').value),pz=$('#oPrazo').value;if(!n){treme($('#oNome'));return}if(!v){treme($('#oValor'));return}p.objetivos.push({id:novoId(),nome:n,valor:v,prazo:/^\d{4}-\d{2}$/.test(pz)?pz:addYM(ymNow(),12),guardado:0});salva('Objetivo adicionado.')};
-  document.querySelectorAll('[data-ox]').forEach(b=>b.onclick=()=>{const o=p.objetivos.find(x=>x.id===b.dataset.ox);const g0=+o.guardado||0,tem=guardadoEm(o);p.objetivos=p.objetivos.filter(x=>x!==o);p.reserva=R((+p.reserva||0)+g0);salvaPerfil();render();toast(tem>0?`Objetivo removido. ${brl(tem)} voltaram para a reserva.`:'Objetivo removido.','Desfazer',()=>{p.objetivos.push(o);p.reserva=R(p.reserva-g0);salvaPerfil();render()})});
+  document.querySelectorAll('[data-ox]').forEach(b=>b.onclick=()=>{const o=p.objetivos.find(x=>x.id===b.dataset.ox);const g0=+o.guardado||0,tem=guardadoEm(o);const antes=p.objetivos;p.objetivos=p.objetivos.filter(x=>x!==o);p.reserva=R((+p.reserva||0)+g0);
+    // a parte do que saiu passa para o primeiro da lista que ainda não fechou
+    const herda=o.parte>0&&p.objetivos.find(x=>faltaEm(x)>0);if(herda)p.objetivos=p.objetivos.map(x=>x===herda?{...x,parte:R((+x.parte||0)+o.parte)}:x);salvaPerfil();render();toast(tem>0?`Objetivo removido. ${brl(tem)} voltaram para a reserva.`:'Objetivo removido.','Desfazer',()=>{p.objetivos=antes;p.reserva=R(p.reserva-g0);salvaPerfil();render()})});
   document.querySelectorAll('[data-og]').forEach(b=>b.onclick=()=>abrirGuardei({dest:b.dataset.og}));
   document.querySelectorAll('[data-oe]').forEach(b=>b.onclick=()=>{const o=p.objetivos.find(x=>x.id===b.dataset.oe);
     editarFolha('Editar objetivo',[['xNome','Objetivo','txt',o.nome,50],['xValor','Valor (R$)','din',o.valor],['xPrazo','Até quando','mes',o.prazo],['xGuard','Já guardado (R$)','din',guardadoEm(o)]],v=>{
