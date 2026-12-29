@@ -398,3 +398,21 @@ caso('com avisos, mês, atalhos ou menu abertos, deslizar não rola a tela de tr
   app.clica('#tgl'); const m = $('#menu .in'); altura(m, 900, 500); assert.ok(!desliza(app, $('#veu'), 50)); assert.ok(desliza(app, m, 50)); assert.ok(!desliza(app, m, -50));
   app.clica('#veu'); assert.ok(solta());
 });
+/* ---------- verde e vermelho ---------- */
+const VERDE = extra => ({ perfil: { fixos: [ALUGUEL], ...extra }, itens: [{ data: '2027-01-05', valor: 50 }] });
+caso('o aviso de retorno muda de cor: certo, apagado e falta algo', VERDE(), app => {
+  app.T.ir('planejar:objetivos'); app.clica('#oAdd'); assert.ok(app.$('#oNome').classList.contains('erro'));
+  app.poe('#oNome', 'Curso'); assert.ok(!app.$('#oNome').classList.contains('erro'));
+  app.poe('#oValor', '100,00'); app.clica('#oAdd'); assert.ok(app.$('#toast .ti.bom'));
+  app.T.excluir(app.itens()[0].id); assert.ok(app.$('#toast .ti.fora')); app.clica('#toast button'); assert.equal(app.itens().length, 1);
+  app.T.ir('planejar:anuais'); app.poe('#aNome', 'IPVA'); app.poe('#aValor', '10,00'); app.clica('#aAdd'); assert.ok(app.$('#toast .ti.ruim'));
+});
+caso('guardar mais do que a meta fica verde, não vermelho', VERDE({ reserva: 90000, resMeses: 6, objetivos: [{ id: 'a', nome: 'Curso', valor: 100, prazo: '2027-12', guardado: 150 }] }), app => {
+  app.T.ir('planejar:objetivos');
+  for (const s of ['reserva', 'objetivos']) { assert.ok(app.$(`#sec-${s} .bar i.bom`), s); assert.ok(!app.$(`#sec-${s} .bar i.over`), s); }
+});
+caso('Início: dentro do limite em verde, acima em vermelho', VERDE(), app => {
+  app.T.ir('inicio'); assert.ok(app.$('#bigV.pos')); assert.ok(app.$('.alerts li.bom')); assert.ok(app.$('.row .t span.pos'));
+  app.T.lancar({ tipo: 'd', desc: 'TV', valor: 9000, data: '2027-01-06', cat: 'outros', forma: 'pix' }); app.T.render();
+  assert.ok(app.$('#bigV.neg')); assert.ok(!app.$('.alerts li.bom')); assert.ok(app.$('.row .t span.neg')); assert.ok(app.$('.badge:not(.calmo)'));
+});
