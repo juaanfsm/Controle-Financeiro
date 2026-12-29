@@ -380,7 +380,7 @@ function escoar() { return rodando = rodando || (async () => {
       try { await OPS[fila[0].fn](...fila[0].a); }
       catch (e) {
         if (e.status !== 400) throw e;
-        app.toast('Uma alteração não foi salva. ' + e.message); // repetir não resolveria e travaria as seguintes
+        app.toast('Uma alteração não foi salva. ' + e.message, null, null, 'ruim'); // repetir não resolveria e travaria as seguintes
       }
       fila.shift(); gravaFila();
     }
@@ -389,7 +389,7 @@ function escoar() { return rodando = rodando || (async () => {
     app.marca('Guardado no aparelho');
     if (e instanceof SemAcesso) { rodando = null; if (app.S.mode === 'planilha') { renovarQuandoDer(); return; } throw e; }
     if (app.S.mode !== 'planilha') throw e;
-    app.toast(e.message + ' A alteração ficou guardada neste aparelho e será enviada sozinha.');
+    app.toast(e.message + ' A alteração ficou guardada neste aparelho e será enviada sozinha.', null, null, 'info');
     volta = setTimeout(escoar, 30000);
   } finally { rodando = null; }
 })(); }
@@ -431,7 +431,7 @@ window.CF = {
   carregar: async () => dados,
   querLancar: () => { const q = querLancar; querLancar = false; return q; },
   sair() {
-    if (fila.length) { app.toast('Ainda há alterações indo para a planilha. Espere aparecer “Salvo na planilha” e tente de novo.'); return; }
+    if (fila.length) { app.toast('Ainda há alterações indo para a planilha. Espere aparecer “Salvo na planilha” e tente de novo.', null, null, 'info'); return; }
     esquecer(); app.S.mode = 'saiu'; telaEntrar();
   },
   iniciar(a) {
